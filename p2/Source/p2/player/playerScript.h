@@ -164,6 +164,12 @@ protected:
 
 	bool alreadyRequestedMovement = false;
 	void DebugNNMovementApi(float deltatime);
+	void ProjectAllToFloor(
+		const TArray<FVector> &buffer,
+		TArray<FVector> &projected
+	);
+
 public:
 	void ResponseNNMovementPositions(const TArray<FVector> &positions) override;
+
 };

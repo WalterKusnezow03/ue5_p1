@@ -12,6 +12,7 @@ class NNCOMMUNICATIONPLUGIN_API FNNSampleSetBase {
 
 public:
     virtual void AddSample(SampleInterface &sample) {};
+    
     virtual void PrepareBatchBinary(TArray<uint8> &bytes) {};
     virtual void Load() {};
     virtual void EndSave() {};

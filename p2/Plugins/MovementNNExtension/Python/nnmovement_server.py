@@ -62,7 +62,25 @@ class NNServerMovement(nn_server.NNServer):
         self.frameNameGroundThruth = "ANNMovementSFGT"
         self.frameNameNNType = "ANNMovementSFNN"
         self.frameNameBatch = "ANNMovementSFB"
+        self.frameNameAutoRegressLoops = "ANNMovementLoops"
+
+
+    def GetSelfPages(self):
+        arrayThis = [
+            self.frameNameRequest,
+            self.frameNameResult,
+            self.frameNameGroundThruth,
+            self.frameNameNNType,
+            self.frameNameBatch,
+            ##new
+            self.frameNameAutoRegressLoops
+        ]
+        return arrayThis
     
+    
+
+
+
 
 
     def GetNet(self):
@@ -76,10 +94,30 @@ class NNServerMovement(nn_server.NNServer):
     ##override
     def ProcessSharedMemory(self):
         ##self.sharedMemoryMap.ShowMap() ##debug
+        ##switch type if needed
         self.ProcessSharedMemorySwitchNNType()
         super().ProcessSharedMemory()
-        
-        
+
+        ##set num loops from shared memory if possible and needed
+        self.ProcessSharedMemoryByTag(self.frameNameAutoRegressLoops)
+
+    def ProcessDataByMemoryTag(self, data, shortTag):
+        super().ProcessDataByMemoryTag(data, shortTag)
+
+        ##set auto regress loops if possible
+        if shortTag != None and shortTag == self.frameNameAutoRegressLoops:
+            net = self.GetNet()
+            if net != None:
+                ##data is float
+                if len(data) > 0:
+                    num = int(data[0])
+                    net.SetNumAutoregressLoops(num)
+        else:
+            net = self.GetNet()
+            if net != None:
+                net.SetNumAutoregressLoops(0)
+        pass
+
 
 
     def SaveNet(self):

@@ -48,7 +48,8 @@ public:
         INNMovementInterface *interfaceNotify,
         AActor *actor
     ) override;
-    
+
+    virtual void Tick(float deltatime) override;
 
     
 
@@ -63,4 +64,8 @@ protected:
     virtual void OnBeginPlaySetupHandleStructure() override;
     virtual void OnBeginPlaySetupFrameNames() override;
     virtual void OnBeginPlayLaunchPython() override;
+
+
+    FString frameNameAutoRegressLoops;
+    void UpdateAutogressLoopCount();
 };

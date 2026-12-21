@@ -35,13 +35,29 @@ class TransformerNetB(nn.Module):
         self.norm1 = nn.LayerNorm(d_model)
         self.norm2 = nn.LayerNorm(d_model)
 
+        # Old deep FFN (causes gradient stagnation)
+        """
         self.ffn = nn.Sequential(
             nn.Linear(d_model, ffn_hidden_dim),
             nn.ReLU(),
             nn.Linear(ffn_hidden_dim, ffn_hidden_dim),
             nn.ReLU(),
-            nn.Linear(ffn_hidden_dim, ffn_hidden_dim),
+            nn.Linear(ffn_hidden_dim, ffn_hidden_dim // 2),
             nn.ReLU(),
+            nn.Linear(ffn_hidden_dim // 2, ffn_hidden_dim // 4),
+            nn.ReLU(),
+            nn.Linear(ffn_hidden_dim // 4, ffn_hidden_dim // 4),
+            nn.ReLU(),
+            nn.Linear(ffn_hidden_dim // 4, d_model),
+        )
+        """
+        
+        # Shallow FFN - better gradient flow
+        self.ffn = nn.Sequential(
+            nn.Linear(d_model, ffn_hidden_dim),
+            nn.Sigmoid(),
+            nn.Linear(ffn_hidden_dim, ffn_hidden_dim),
+            nn.Sigmoid(),
             nn.Linear(ffn_hidden_dim, d_model),
         )
 
@@ -50,15 +66,22 @@ class TransformerNetB(nn.Module):
 
         ##positional encoding
         self.max_seq_len = 512
-        position = torch.arange(self.max_seq_len).unsqueeze(1)
-        div_term = torch.exp(
-            torch.arange(0, d_model, 2) *
-            (-math.log(10000.0) / d_model)
-        )
-        pe = torch.zeros(self.max_seq_len, d_model)
-        pe[:, 0::2] = torch.sin(position * div_term)
-        pe[:, 1::2] = torch.cos(position * div_term[:pe[:, 1::2].shape[1]])
-        self.register_buffer("pos_encoding", pe)
+        
+        #position = torch.arange(self.max_seq_len).unsqueeze(1)
+        #div_term = torch.exp(
+        #    torch.arange(0, d_model, 2) *
+        #    (-math.log(10000.0) / d_model)
+        #)
+        
+        #pe = torch.zeros(self.max_seq_len, d_model)
+        
+        #pe[:, 0::2] = torch.sin(position * div_term)
+        #pe[:, 1::2] = torch.cos(position * div_term)
+        
+        #self.register_buffer("pos_encoding", pe)
+
+        ##new
+        self.pos_embedding = nn.Embedding(20, d_model)  # Nur 20 Positionen!
 
     def GetQueryKeyValue(self, E):
          # x hat Shape: (batch_size, seq_len, d_model) und dtype=torch.float32
@@ -137,7 +160,11 @@ class TransformerNetB(nn.Module):
         #x = x.reshape(x.shape[0], 20, self.d_model)
         #x = x.reshape(x.shape[0], self.InTensor.W, self.d_model)
         B, T, C = x.shape
-        x = x + self.pos_encoding[:T].unsqueeze(0)
+        #x = x + self.pos_encoding[:T].unsqueeze(0)
+
+        ##new
+        positions = torch.arange(T, device=x.device)
+        x = x + self.pos_embedding(positions).unsqueeze(0)
 
         # In Multi-Head aufteilen: (B, num_heads, T, d_head)
         q,k,v = self.GetQueryKeyValue(x)
@@ -158,6 +185,7 @@ class TransformerNetB(nn.Module):
         #y = data[:, offset : offset + out_size].view(
         #    numSamples, out_tensor.Channels, out_tensor.H, out_tensor.W
         #)
+
 
 
 

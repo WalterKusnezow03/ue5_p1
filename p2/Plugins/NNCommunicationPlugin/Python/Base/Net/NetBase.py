@@ -17,7 +17,7 @@ class NetBase(nn.Module):
         super().__init__()
         self.epochs = 50 #100 #300
 
-        print("NNServerPathfinder_NetBase: INIT!")
+        print("NNServer_NetBase: INIT!")
 
         ##self.memory = []
         self.latestX = None
@@ -36,8 +36,9 @@ class NetBase(nn.Module):
         self.ReInitNet()
 
         
-        print("NNServerPathfinder_NetBase: finish construct!")
+        print("NNServer_NetBase: finish construct!")
 
+    #### MUST BE OVERRIDEN IN SUBCLASSES !!! #####
     def InitializeTensorAndPathNames(self):
         #### MUST BE OVERRIDEN IN SUBCLASSES !!! #####
         
@@ -55,12 +56,22 @@ class NetBase(nn.Module):
         self.checkpointPath = "PyCheckpoint/netBcheckpoint.pth"
         self.ONNXPath = "Python/onnxExport/netB_ONNX.onnx"
 
-        self.logname = "NNServerPathfinder_NetBase"
+        self.logname = "NNServer_NetBase"
         #### MUST BE OVERRIDEN IN SUBCLASSES !!! #####
+
+    #### MUST BE OVERRIDEN IN SUBCLASSES !!! #####
+    def OnStartTraining(self):
+        pass
+
+    def OnEndTraining(self):
+        pass
+
+
+
 
 
     def exportNet(self):
-        NetCheckpoint.ExportNet(self, self.logname, self.ONNXPath)
+        #NetCheckpoint.ExportNet(self, self.logname, self.ONNXPath)
         return
 
     def saveCheckpoint(self):
@@ -138,7 +149,7 @@ class NetBase(nn.Module):
         return
 
     def GetInputTensor(self, index):
-            return self.Tensors[index]
+        return self.Tensors[index]
 
     #######  FORWARD SINGLE REQUEST FROM BIN ########
 
@@ -190,6 +201,9 @@ class NetBase(nn.Module):
         #out = out.squeeze(0).squeeze(0)  # (142, 142)
         #return out.reshape(-1)           # 20164
         return out.reshape(-1).detach() ##detach um vom net loszulösen
+
+    
+
 
     def preprocessDataBinToTensor(self, data):
         # 1. Daten einmalig als 1D-Tensor laden
@@ -258,8 +272,40 @@ class NetBase(nn.Module):
 
         return
 
+    ##cuts the prediction data if its too large for GT
+    ##returns None if too short.
+    def EnsurePredictionSizeIsSameAsGT(self, pred, groundTruth):
+        pred = pred.reshape(-1)
+        count = groundTruth.numel()
+
+        if pred.numel() < count:
+            print(self.logname, "WARNUNG: zu wenige Vorhersagen")
+            return None
+
+        ##kürzt die prediction wenn sie über GT shape ist
+        return pred[:count].reshape_as(groundTruth)
+       
+
+
+
+    def showLossEnsureTensor(self, gt):
+        if not isinstance(gt, torch.Tensor):
+            gt = torch.tensor(gt, dtype=torch.float32)
+        # Ensure gt is on the same device as latestResult
+        gt = gt.to(self.latestResult.device)
+        return gt
+
+    def showLossEnsureGTShape(self, gt):
+        # Ensure shapes match (reshape to outputTensor structure if raw binary array)
+        if gt.shape != self.latestResult.shape:
+            out = self.outputTensor
+            gt = gt.view(1, out.Channels, out.H, out.W)
+        return gt
+
+
+
     def showLoss(self, gt):
-        if self.latestResult is not None:
+        """if self.latestResult is not None:
             # Convert gt to a Tensor if it isn't one already
             if not isinstance(gt, torch.Tensor):
                 gt = torch.tensor(gt, dtype=torch.float32)
@@ -274,7 +320,23 @@ class NetBase(nn.Module):
 
             loss = self.loss_fn(self.latestResult, gt)
             print(self.logname, "_LIVE_LOSS_", loss.item())
-            self.SaveLossItemToCache(loss.item())
+            self.SaveLossItemToCache(loss.item())"""
+
+        if self.latestResult is not None:
+            gt = self.showLossEnsureTensor(gt)
+            gt = self.showLossEnsureGTShape(gt)
+
+            ##if there is a size mismatch, the pred gets chopped.
+            pred = self.EnsurePredictionSizeIsSameAsGT(
+                self.latestResult, gt
+            )
+            if pred != None:
+                loss = self.loss_fn(pred, gt)
+                print(self.logname, "_LIVE_LOSS_", loss.item())
+                self.SaveLossItemToCache(loss.item())
+
+
+
 
     def trainBatch(self, batch_x, batch_y):
         pred = self.forward(batch_x)
@@ -306,8 +368,9 @@ class NetBase(nn.Module):
     def InputPlusOutputSize(self):
         return self.InputTensorSizes() + self.OutputTensorSize()
 
-    def TrainFromBatchBinary(self, binary):
 
+
+    def TrainFromBatchBinary(self, binary):
         self.isTraining = True
 
         self.SwitchToGpu()
@@ -323,7 +386,10 @@ class NetBase(nn.Module):
         numSamples = data.shape[0] // sampleSize
         if numSamples == 0:
             print(f"{self.logname} WARNING: Nicht genügend Daten für ein vollständiges Sample.")
+            self.isTraining = False
             return
+
+        self.OnStartTraining()
 
         # Auf volle Samples zuschneiden und in (numSamples, sampleSize) bringen
         data = data[:numSamples * sampleSize].view(numSamples, sampleSize)
@@ -398,6 +464,8 @@ class NetBase(nn.Module):
                 self.SaveLossItemToCache(self.latestLoss)
 
             print("debug", self.logname, "_RUN_NN_BATCH_EPOCH_FINISHED", epoch + 1, "_of_", self.epochs, " LOSS ", self.latestLoss)
+
+        self.OnEndTraining()
 
         # Cleanup GPU-Speicher
         del x, y, x_shuffled, y_shuffled

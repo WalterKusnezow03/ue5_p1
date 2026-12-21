@@ -27,10 +27,13 @@ public:
         UObject *targetObject = nullptr
     ) override;
 
+    int AutoRegressLoops();
 
 protected:
     MovementPredictionTask *GetTask();
     virtual FNNSampleSetBase *GetBatchTask() override;
+
+    //sample set does not have a limit on max size here
     TNNSampleSetBase<FMovementSample> batchData;
 
     virtual void OnBeginPlaySetupTask() override;
@@ -54,4 +57,8 @@ private:
     void SubscribeActorIfNeeded(
         UObject *targetObject
     );
+
+    bool hasLatestSample = false;
+    FMovementSample latestSample;
+    void CreateSamplesFromSlidingWindow();
 };

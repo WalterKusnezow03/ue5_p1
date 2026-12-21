@@ -42,7 +42,7 @@ public:
 
     bool IsSameActor(AActor *actorCheck);
 
-
+    int AutoRegressLoops();
 
     
 

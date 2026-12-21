@@ -209,6 +209,8 @@ public:
         }
     }
 
+    
+
 protected:
     void TAddSample(T &sample){
         //check for sample type

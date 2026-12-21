@@ -78,7 +78,17 @@ public:
     //from locationOfRequest
     void NotifyTrajectoriesFor(INNMovementInterface *interface) const;
 
+    int AutoRegressLoops();
 
+    //sliding window sample generation to next data
+    void GenerateSlidingWindowSamples(const FMovementSample &other, TArray<FMovementSample> &generated) const;
+
+protected:
+    //sliding window related for copy data
+    void AppendInputAndGroundTruth(TArray<FMovementToken> &buffer) const;
+
+    //sliding window related for set data
+    bool OverrideInputAndGroundTruthTokens(TArray<FMovementToken> &buffer, int index);
 
 private:
     int numInputTokens = 20;
@@ -87,7 +97,10 @@ private:
     int numGroundTruthTokens = 5;
     TArray<FMovementToken> groundTruthTokens;
 
+    int autoRegressLoops = 5; //should not be changed.
     TArray<FMovementToken> predictionTokens;
+
+    int NumPredictionTokens();
 
     void MakeBinBufferFromFloats(const TArray<FMovementToken> &tokens, TArray<uint8> &outBuffer);
 

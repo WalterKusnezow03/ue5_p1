@@ -740,8 +740,11 @@ void AplayerScript::DebugNNMovementApi(float deltatime){
     }
 }
 
-void AplayerScript::ResponseNNMovementPositions(const TArray<FVector> &positions){
+void AplayerScript::ResponseNNMovementPositions(const TArray<FVector> &positionsRaw){
     alreadyRequestedMovement = false;
+
+    TArray<FVector> positions;
+    ProjectAllToFloor(positionsRaw, positions);
     //drawAll
     FVector prev = GetActorLocation();
     for (int i = 0; i < positions.Num(); i++){
@@ -756,4 +759,26 @@ void AplayerScript::ResponseNNMovementPositions(const TArray<FVector> &positions
         );
         prev = current;
     }
+}
+
+
+#include "CoreMath/util/Raycaster.h"
+void AplayerScript::ProjectAllToFloor(
+    const TArray<FVector> &buffer,
+    TArray<FVector> &projected
+){
+    projected = buffer;
+    for (int i = 0; i < projected.Num(); i++){
+        projected[i].Z += 30;
+    }
+
+    FVector dirScaled(0, 0, -1000);
+
+    Raycaster caster;
+    caster.projectAll(
+        GetWorld(),
+        projected,
+        dirScaled,
+        false
+    );
 }

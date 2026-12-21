@@ -114,6 +114,12 @@ class NNServer:
         return
 
     def ProcessMessage(self, message):
+        if self.anySelfPage(message) == False:
+            print(self.logName, "debug NNServer Try findFrameName Failed", message)
+        else:
+            print(self.logName, "debug NNServer Try findFrameName Ok", message)
+
+        ##process
         if(len(message) > 0):
             prefix = message[0]
             print(self.logName, "NNServer process message", prefix, " ", message)
@@ -157,7 +163,7 @@ class NNServer:
             self.frameNameNNType,
             self.frameNameBatch,
         ]
-        print(self.logName, "NNServer Try findBatchName", arrayThis, " in ", messageArray)
+        print(self.logName, "NNServer Try findPageName", arrayThis, " in ", messageArray)
         for word in messageArray:
             for name in arrayThis:
                 if name in word or name == word:
@@ -168,6 +174,7 @@ class NNServer:
 
     ##### not tested ! #####
     def CloseAndReopenSharedMemoryCommand(self, message):
+        print(self.logName, "HAHHAHA")
         if self.anySelfPage(message) == False:
             
             #print(self.logName, "NNServer Try findBatchName Failed" message)
@@ -264,8 +271,8 @@ class NNServer:
                     ##print("NNServerPathfinder shared mem Page Data Len of (",shortTag, "): ", len(data))
                     page.writeReadyFalse()
                     self.ProcessDataByMemoryTag(data, shortTag)
-            else:
-                print(self.logName, "NNServer shared mem Page not found", shortTag)
+            #else:
+                #print(self.logName, "NNServer shared mem Page not found", shortTag)
 
     def ProcessDataByMemoryTag(self, data, shortTag):
         print(self.logName, "NNServer Data Process, Len of (",shortTag, "): ", len(data))
@@ -339,10 +346,11 @@ class NNServer:
     def ProcessBatchOnce(self):
     
         if self.bWaitingForBatch:
-            print(self.logName,"NNServer_ProcessBatch_Waiting")
+            print(self.logName,"NNServer_ProcessBatch_Waiting find Page ", self.frameNameBatch)
             if(self.sharedMemoryMap):
                 page = self.sharedMemoryMap.findPage(self.frameNameBatch)
                 if(page != None):
+                    print(self.logName,"NNServer_ProcessBatch_Waiting found Page ", self.frameNameBatch)
                     if(page.isReady()):
                         print(self.logName,"NNServer_ProcessBatch")
                         print(self.logName,"NNServer_ProcessBatch")

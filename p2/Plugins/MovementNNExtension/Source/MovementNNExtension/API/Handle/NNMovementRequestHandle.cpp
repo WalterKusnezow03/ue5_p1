@@ -5,7 +5,9 @@
 void NNMovementRequestHandle::BeginPlay(){
     NNRequestHandleBase::BeginPlay();
 
-    float intervall = MillisToSeconds(100);
+
+    //float intervall = MillisToSeconds(100);
+    float intervall = MillisToSeconds(500);
 
     int listTrajectoriesmaxSize = 40; //max trajectories
     actorTracker.Setup(intervall, listTrajectoriesmaxSize);
@@ -81,18 +83,64 @@ void NNMovementRequestHandle::OnTickTaskArrivedGroundTruth(){
 
 void NNMovementRequestHandle::OnTickTaskArrivedGroundTruthValid(){
     NNRequestHandleBase::OnTickTaskArrivedGroundTruthValid(); //save sample (s)
+    
+    //create samples from sliding window mechanism
+    CreateSamplesFromSlidingWindow();
 
+    /*
+    void NNRequestHandleBase::OnTickTaskArrivedGroundTruthValid(){
+        if(!saveSamples){
+            return;
+        }
+
+        //since the ground truth is valid it can be added as sample for training
+        DebugHelper::logMessage("NNRequestHandleBase::OnTickTaskArrivedGroundTruthValid - Append Sample to Batch");
+        FNNSampleSetBase *batchTaskPtr = GetBatchTask();
+        if(task && batchTaskPtr){
+            if(SampleInterface *sample = task->GetSampleData()){
+                batchTaskPtr->AddSample(*sample);
+            }
+        }
+    }
+    
+    */
+}
+
+void NNMovementRequestHandle::CreateSamplesFromSlidingWindow(){
+    if(!saveSamples){
+        return;
+    }
+
+
+
+
+
+    FNNSampleSetBase *batchTaskPtr = GetBatchTask();
+    if(task && batchTaskPtr){
+        if(SampleInterface *sample = task->GetSampleData()){
+            FMovementSample *casted = static_cast<FMovementSample *>(sample);
+
+            if(hasLatestSample){
+                TArray<FMovementSample> generated;
+                casted->GenerateSlidingWindowSamples(latestSample, generated);
+                for(int i = 0; i < generated.Num(); i++){
+                    batchTaskPtr->AddSample(generated[i]);
+                }
+            }
+
+            hasLatestSample = true;
+            latestSample = *casted; // copy;
+
+            //batchTaskPtr->AddSample(*sample);
+        }
+    }
 }
 
 
 
 void NNMovementRequestHandle::OnPredictionArrive(){
     //prediction from nn might be displayed in a widget for example.
-
-
-    //move to requested actor space
-    //draw?
-
+    //not needed here
 }
 
 
@@ -121,4 +169,9 @@ bool NNMovementRequestHandle::PrepareTaskFor(FNNRequestPackage *package){
 
 
 
-
+int NNMovementRequestHandle::AutoRegressLoops(){
+    if(MovementPredictionTask *task = GetTask()){
+        return task->AutoRegressLoops();
+    }
+    return 0;
+}

@@ -89,20 +89,48 @@ class UnrealSharedFrame:
         float_count = len(raw) // 4
         return struct.unpack(f"{float_count}f", raw[:float_count * 4])
 
+    def MaxFloats(self):
+        max_bytes = self.size - 4
+        return max_bytes // 4 ##// macht int hard statt x.0
+
+    ##expects float values
+    def FitDataForMemory(self, values):
+        
+        
+        #deprecated
+        #if len(packed) > max_bytes:
+        #    self.UpMutex()
+        #    raise ValueError("write_data_only_float_array DATA TOO LARGE!")
+        
+        ##new
+        if len(values) > self.MaxFloats():
+            print(f"Shared Memory: {len(values)} Floats auf {self.MaxFloats()} gekürzt")
+            values = values[:self.MaxFloats()]
+
+        packed = struct.pack(f"{len(values)}f", *values)
+        return packed
+
     def write_data_only_float_array(self, values):
         self.DownMutex()
         self.map.seek(4)  # nach dem Ready-Flag
 
-        packed = struct.pack(f"{len(values)}f", *values)
+        
 
         max_bytes = self.size - 4
-        if len(packed) > max_bytes:
-            self.UpMutex()
-            raise ValueError("write_data_only_float_array DATA TOO LARGE!")
+        #deprecated
+        #if len(packed) > max_bytes:
+        #    self.UpMutex()
+        #    raise ValueError("write_data_only_float_array DATA TOO LARGE!")
+        #if len(values) > self.MaxFloats():
+        #    print(f"Shared Memory: {len(values)} Floats auf {self.MaxFloats()} gekürzt")
+        #    values = values[:self.MaxFloats()]
 
+        #packed = struct.pack(f"{len(values)}f", *values)
+
+        packed = self.FitDataForMemory(values)
         self.map.write(packed)
 
-        print("NNServerPathfinder_RequestFinishAvailable shared memory page: write finish")
+        print("NNServer_RequestFinishAvailable shared memory page: write finish")
 
         # Optional: restlichen Bereich mit Nullen füllen
         remaining = max_bytes - len(packed)

@@ -32,6 +32,8 @@ public:
         bool inSaveSamples
     );
 
+    void SetSkipWaitForGroundTruth(bool flag);
+
     virtual void BeginPlay();
     virtual void Tick(FNNRequestHandleTickDataBase &tickData);
 
@@ -51,6 +53,8 @@ public:
     void SetGameStatePaused(bool state);
 
 protected:
+    void MarkTaskFinishedAndReset();
+
     float MillisToSeconds(float millis);
 
     virtual void OnBeginPlaySetupTask();
@@ -91,12 +95,17 @@ protected:
     virtual void OnTickTaskArrivedGroundTruthValid();
     void TickReadDataResult(FNNRequestHandleTickDataBase &tickData);
 
+    /** resets the task if skipWaitForGroundTruth is enabled */
     virtual void OnPredictionArrive();
 
     void ReadDataResult(TArray<uint8> &bufferPrediction);
 
-
-    
+    /** 
+     * flag for skip ground truth save + wait, reset on
+     * predictionArrive
+    */
+    bool skipWaitForGroundTruth = false;
+    bool CanSaveSamples();
 
     bool TaskCompleted();
 

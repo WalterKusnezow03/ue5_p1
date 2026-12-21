@@ -35,6 +35,7 @@ void ANNMovementSocket::OnBeginPlaySetupFrameNames(){
     frameNameGroundThruth = "ANNMovementSFGT";
     frameNameBatch = "ANNMovementSFB";
     frameNameNNType = "ANNMovementSFNN";
+    frameNameAutoRegressLoops = "ANNMovementLoops";
 }
 
 void ANNMovementSocket::OnBeginPlayLaunchPython(){
@@ -72,15 +73,39 @@ void ANNMovementSocket::TickSocketConnected(float deltatime){
     
 }
 
+void ANNMovementSocket::Tick(float deltatime){
+    Super::Tick(deltatime);
+    UpdateAutogressLoopCount();
+}
 
 
+//something like that is not needed as Python can build this from 
+//iterating with the self out and prediction data out wanted
+//but its cleaner this way
+void ANNMovementSocket::UpdateAutogressLoopCount(){
+    if(NNMovementRequestHandle *handle = GetHandle()){
+        int loops = handle->AutoRegressLoops();
+        float asFloat = loops; //needed as shared memory is processed as float.
 
+        /*
+        FMemory::Memcpy ( 
+            void* Dest,
+            const void* Src,
+            SIZE_T Count  (in bytes if using unit8*)
+        )
+        */
 
+        TArray<uint8> buffer;
+        buffer.SetNum(sizeof(float));
+        FMemory::Memcpy(buffer.GetData(), &asFloat, sizeof(float));
 
-
-
-
-
+        //write data to page
+        if(buffer.Num() > 0){
+            //frameManager.MakeSureExists(frameNameAutoRegressLoops, resultBytes);
+            WriteData(frameNameAutoRegressLoops, buffer);
+        }
+    }
+}
 
 //// ---- interaction ----
 

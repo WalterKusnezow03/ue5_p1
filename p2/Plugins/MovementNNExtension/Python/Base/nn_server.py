@@ -6,6 +6,7 @@ from .InputOutput import receiver
 from .SharedMemory.sharedMemory import UnrealSharedFrame
 from .SharedMemory.sharedMemoryMap import UnrealSharedMemoryMap
 from . import ArgExtract
+from .NNServerMessage.MessageBuffer import MessageBuffer as MessageBuffer
 ##from NNBase import CNNBase
 
 print("NNServer NN_SERVER MODULE LOADED")
@@ -43,6 +44,7 @@ class NNServer:
         self.setupFrameNames()
         self.setupFlags()
 
+    ## OVERRIDE ##
     def setupLogName(self):
         self.logName = "NNServer"
 
@@ -65,6 +67,7 @@ class NNServer:
         self.connection, self.addr = self.s.accept()
         print(self.logName, "NNServer Connection from", self.addr, " port ", self.PORT)
 
+    ## OVERRIDE ##
     def setupFrameNames(self):
         ##same as cpp socket (ANNPathFinderSocket)
         self.frameNameRequest = "ANNPathFinderSFIN"
@@ -119,7 +122,7 @@ class NNServer:
         else:
             print(self.logName, "debug NNServer Try findFrameName Ok", message)
 
-        ##process
+        ##process deprecated
         if(len(message) > 0):
             prefix = message[0]
             print(self.logName, "NNServer process message", prefix, " ", message)
@@ -131,7 +134,21 @@ class NNServer:
             if(prefix == "FRAMEID" or prefix == "FRAMEIDCLOSE"):
                 print(self.logName, "NNServer received data as string: FRAME ID DATA: ", message)
                 self.CloseAndReopenSharedMemoryCommand(message)
-                
+
+        ##process
+        """buffer = MessageBuffer()
+        buffer.SetupFromMessageArray(message)
+        if buffer.HasMessage():
+            print(self.logName, "NNServer Has message")
+            if buffer.prefixIsShutDown():
+                self.OnShutDown()
+                self.closeConnect()
+                self.SHUTDOWNFLAG = True
+            if buffer.prefixIsFrameId() or buffer.prefixIsFrameIdClose():
+                print(self.logName, "NNServer received data as string: FRAME ID DATA: ", message)
+                self.CloseAndReopenSharedMemoryCommand(buffer, message)
+        else:
+            print(self.logName, "NNServer Has message FALSE")"""
 
     def closeConnect(self):
 
@@ -155,7 +172,7 @@ class NNServer:
         self.openedconnection = False
         print(self.logName, "SHUTDOWN_CONFIRMED")
 
-    def anySelfPage(self, messageArray):
+    def GetSelfPages(self):
         arrayThis = [
             self.frameNameRequest,
             self.frameNameResult,
@@ -163,6 +180,12 @@ class NNServer:
             self.frameNameNNType,
             self.frameNameBatch,
         ]
+        return arrayThis
+        
+
+
+    def anySelfPage(self, messageArray):
+        arrayThis = self.GetSelfPages()
         print(self.logName, "NNServer Try findPageName", arrayThis, " in ", messageArray)
         for word in messageArray:
             for name in arrayThis:
@@ -172,15 +195,37 @@ class NNServer:
 
         return False
 
-    ##### not tested ! #####
+    
+    #def CloseAndReopenSharedMemoryCommand(self, bufferMessage, message):
     def CloseAndReopenSharedMemoryCommand(self, message):
-        print(self.logName, "HAHHAHA")
+        ##check if the memory page is assigned to this py script. ##
         if self.anySelfPage(message) == False:
             
             #print(self.logName, "NNServer Try findBatchName Failed" message)
-
             return
 
+        """print(self.logName, " NNServer Process Message buffer", message)
+        if bufferMessage.HasMessage():
+            if bufferMessage.prefixIsFrameId():
+                flag, shortTag = bufferMessage.IfGetShortTag()
+                if flag:
+                    self.UpdateIfNewBatchReceived(shortTag)
+
+                flag, tagname, size, shortTag = bufferMessage.IfGetSharedMemoryDataNoMutex()
+                if flag:
+                    if(self.sharedMemoryMap):
+                        self.sharedMemoryMap.CloseAndReopenPage(tagname, size, shortTag)
+                        print(self.logName, "NNServer FRAME ID: REOPEN SHARED MEMORY ", tagname, " ", size)
+
+                flag, tagname, size, semMutexName, shortTag = bufferMessage.IfGetSharedMemoryDataWithMutex()
+                if flag:
+                    if(self.sharedMemoryMap):
+                        self.sharedMemoryMap.CloseAndReopenPageSemaphore(tagname, size, semMutexName, shortTag)
+                        print(self.logName, "NNServer FRAME ID: REOPEN SHARED MEMORY ", tagname, " ", size, " ", semMutexName)
+        """
+
+
+        #### deprecated ####
         if(len(message) >= 2):
             prefix = message[0]
             if(prefix == "FRAMEID"):  
@@ -190,32 +235,37 @@ class NNServer:
                     shortTag = message[3]
                     self.UpdateIfNewBatchReceived(shortTag)
 
-                if(len(message) == 4):
-                    tagname, size, shortTag = message[1], int(message[2]), message[3]
-                    if(len(tagname) < 2):
-                        return
-                    if(int(size) < 1):
-                        return
-                    if(self.sharedMemoryMap):
-                        self.sharedMemoryMap.CloseAndReopenPage(tagname, size, shortTag)
-                        print(self.logName, "NNServer FRAME ID: REOPEN SHARED MEMORY ", tagname, " ", size)
-                
-                if(len(message) == 5):
-                    tagname, size, semMutexName, shortTag = message[1], int(message[2]), message[3], message[4]
-                    if(len(tagname) < 2):
-                        return
-                    if(int(size) < 1):
-                        return
-                    if(self.sharedMemoryMap):
-                        self.sharedMemoryMap.CloseAndReopenPageSemaphore(tagname, size, semMutexName, shortTag)
-                        print(self.logName, "NNServer FRAME ID: REOPEN SHARED MEMORY ", tagname, " ", size, " ", semMutexName)
+                self.ProcessMessageAs4Part(message)
+                self.ProcessMessageAs5Part(message)
 
             if(prefix == "FRAMEIDCLOSE"):
                 #closePage(self, shortTag):
                 ##print("NNServer FRAME ID: CLOSE SHARED MEMORY ", tagname)
                 return
-                
-                
+
+    def ProcessMessageAs4Part(self, message):
+        if(len(message) == 4):
+            tagname, size, shortTag = message[1], int(message[2]), message[3]
+            if(len(tagname) < 2):
+                return
+            if(int(size) < 1):
+                return
+            if(self.sharedMemoryMap):
+                self.sharedMemoryMap.CloseAndReopenPage(tagname, size, shortTag)
+                print(self.logName, "NNServer FRAME ID: REOPEN SHARED MEMORY ", tagname, " ", size)
+        pass
+
+    def ProcessMessageAs5Part(self, message):
+        if(len(message) == 5):
+            tagname, size, semMutexName, shortTag = message[1], int(message[2]), message[3], message[4]
+            if(len(tagname) < 2):
+                return
+            if(int(size) < 1):
+                return
+            if(self.sharedMemoryMap):
+                self.sharedMemoryMap.CloseAndReopenPageSemaphore(tagname, size, semMutexName, shortTag)
+                print(self.logName, "NNServer FRAME ID: REOPEN SHARED MEMORY ", tagname, " ", size, " ", semMutexName)
+        pass
 
     def TagIsGroundTruthButDontTrainLive(self, tag):
         return tag == self.frameNameGroundThruth and (self.trainLive == False)           
@@ -274,6 +324,7 @@ class NNServer:
             #else:
                 #print(self.logName, "NNServer shared mem Page not found", shortTag)
 
+    ##process data as float buffer
     def ProcessDataByMemoryTag(self, data, shortTag):
         print(self.logName, "NNServer Data Process, Len of (",shortTag, "): ", len(data))
 

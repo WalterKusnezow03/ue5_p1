@@ -10,6 +10,14 @@ void NNRequestHandleBase::BeforeBeginPlaySetSampleUsuage(
     loadSamples = inLoadSamples;
 }
 
+void NNRequestHandleBase::SetSkipWaitForGroundTruth(bool flag){
+    skipWaitForGroundTruth = flag;
+}
+
+bool NNRequestHandleBase::CanSaveSamples(){
+    return saveSamples && !skipWaitForGroundTruth;
+}
+
 float NNRequestHandleBase::MillisToSeconds(float millis){
     return millis / 1000.0f;
 }
@@ -208,12 +216,19 @@ void NNRequestHandleBase::TickTask(FNNRequestHandleTickDataBase &tickData){
     //live update of any display data (such as widgets)
     OnTickTaskWaitForGroundTruth();
 
+    //skip waiting if no gt data needed, task will be reset on prediction arrive
+    //not needed here tho as its managed with prediction arrive
+    /*if(skipWaitForGroundTruth){
+        return;
+    }*/
+
+
     //Update the GT Binary which may be used for nn live training
     TArray<uint8> &groundTruthBinary = tickData.groundTruthBinaryOut;
 
     //check visibility of target and prepare binary.
     if(task->TickVisiblityCheckAndPrepareGroundTruthBinary(groundTruthBinary)){
-        DebugHelper::logMessage("NNRequestHandleBase::TickTask FINISH GT"); 
+        //DebugHelper::logMessage("NNRequestHandleBase::TickTask FINISH GT"); 
         
         //since the ground truth data is valid, we can process further actions
         //and added to the sample set.
@@ -224,16 +239,24 @@ void NNRequestHandleBase::TickTask(FNNRequestHandleTickDataBase &tickData){
             //flag ground truth data written.
             tickData.bGroundTruthBinaryOutChanged = true;
             
-            DebugHelper::logMessage("NNRequestHandleBase::TickTask FINISH GT ADD SAMPLE");
+            //DebugHelper::logMessage("NNRequestHandleBase::TickTask FINISH GT ADD SAMPLE");
 
             //save smaple before the task is reset
             OnTickTaskArrivedGroundTruthValid();
         }
 
         //reset the task, so the next task from the queue can be executed
-        task->MarkTaskFinished();
-        task->Reset();
+        //task->MarkTaskFinished();
+        //task->Reset();
+
+        MarkTaskFinishedAndReset();
     }
+}
+
+void NNRequestHandleBase::MarkTaskFinishedAndReset(){
+    //reset the task, so the next task from the queue can be executed
+    task->MarkTaskFinished();
+    task->Reset();
 }
 
 
@@ -252,6 +275,9 @@ void NNRequestHandleBase::OnTickTaskArrivedGroundTruthValid(){
     if(!saveSamples){
         return;
     }
+    if(!CanSaveSamples()){
+        return;
+    }
 
     //since the ground truth is valid it can be added as sample for training
     DebugHelper::logMessage("NNRequestHandleBase::OnTickTaskArrivedGroundTruthValid - Append Sample to Batch");
@@ -267,6 +293,11 @@ void NNRequestHandleBase::OnTickTaskArrivedGroundTruthValid(){
 
 void NNRequestHandleBase::OnPredictionArrive(){
     //prediction from nn might be displayed in a widget for example.
+
+    //reset needed on prediction arrive if wait gt is skipped
+    if(skipWaitForGroundTruth){
+        MarkTaskFinishedAndReset();
+    }
 }
 
 
@@ -360,7 +391,8 @@ void NNRequestHandleBase::EndPlay(){
 }
 
 void NNRequestHandleBase::OnEndPlayBatchTaskSave(){
-    if(saveSamples){
+    //if(saveSamples){
+    if(CanSaveSamples()){
         if(FNNSampleSetBase *batchTaskPtr = GetBatchTask()){
             batchTaskPtr->EndSave();
         }

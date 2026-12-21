@@ -110,6 +110,8 @@ def ExportNet(
             )
         except Exception as e:
             print(logName, f":CRITICAL EXPORT NET ONNX save failed to {path}. Error: {e}")
+            model = None
+            return
         print(logName, " EXPORT NET ONNX FAST FINSHED ! ", path)
     
 
@@ -223,6 +225,7 @@ def ExportNetSingleTensor(
             )
         except Exception as e:
             print(logName, f":CRITICAL EXPORT NET ONNX save failed to {path}. Error: {e}")
+            return
         print(logName, " EXPORT NET ONNX FAST FINSHED ! ", path)
     
     DebugOnnxExport(logName, path)
@@ -278,6 +281,7 @@ def ExportNetMultiTensor(
             )
         except Exception as e:
             print(logName, f":CRITICAL EXPORT NET ONNX save failed to {path}. Error: {e}")
+            return
         print(logName, " EXPORT NET ONNX FAST FINISHED ! ", path)
 
     DebugOnnxExport(logName, path)

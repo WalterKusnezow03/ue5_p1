@@ -22,13 +22,13 @@ void MessageDispatcher::Subscribe(INNSocketMessageReceiver *other){
 
 void MessageDispatcher::Dispatch(FString message){
     if(!message.ToLower().Contains("debug")){
-        DebugHelper::logMessage(
+        /*DebugHelper::logMessage(
             FString::Printf(
                 TEXT("Python::MessageDispatcher::Dispatch (TO %d) %s"),
                 receiverSet.Num(),
                 *message
             )
-        );
+        );*/
     }
     
     for (int i = 0; i < receiverSet.Num(); i++){

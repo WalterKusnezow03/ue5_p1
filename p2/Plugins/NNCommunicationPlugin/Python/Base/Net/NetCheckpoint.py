@@ -110,6 +110,8 @@ def ExportNet(
             )
         except Exception as e:
             print(logName, f":CRITICAL EXPORT NET ONNX save failed to {path}. Error: {e}")
+            model = None
+            return
         print(logName, " EXPORT NET ONNX FAST FINSHED ! ", path)
     
 
@@ -195,7 +197,7 @@ def ExportNetSingleTensor(
     Tensor,
     path="Python/onnxExport/netB_ONNX.onnx"
 ):
-    dummy_input = MakeDummyInput(Tensor)
+    dummy_input = MakeDummyInput(Tensor).to(next(net.parameters()).device)
 
     fastExport = True
     if(fastExport == False):
@@ -223,6 +225,7 @@ def ExportNetSingleTensor(
             )
         except Exception as e:
             print(logName, f":CRITICAL EXPORT NET ONNX save failed to {path}. Error: {e}")
+            return
         print(logName, " EXPORT NET ONNX FAST FINSHED ! ", path)
     
     DebugOnnxExport(logName, path)
@@ -244,7 +247,8 @@ def ExportNetMultiTensor(
     Tensors,
     path="Python/onnxExport/netB_ONNX.onnx"
 ):
-    dummy_inputs = MakeDummyInputs(Tensors)
+    device = next(net.parameters()).device
+    dummy_inputs = tuple(dummy.to(device) for dummy in MakeDummyInputs(Tensors))
     input_names = MakeInputNames(Tensors)
 
 
@@ -277,6 +281,7 @@ def ExportNetMultiTensor(
             )
         except Exception as e:
             print(logName, f":CRITICAL EXPORT NET ONNX save failed to {path}. Error: {e}")
+            return
         print(logName, " EXPORT NET ONNX FAST FINISHED ! ", path)
 
     DebugOnnxExport(logName, path)

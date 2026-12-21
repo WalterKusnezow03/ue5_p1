@@ -183,7 +183,6 @@ bool MovementPredictionTask::TickVisiblityCheckAndPrepareGroundTruthBinary(TArra
 }
       
 
-
-
-
-
+int MovementPredictionTask::AutoRegressLoops(){
+    return sampleData.AutoRegressLoops();
+}

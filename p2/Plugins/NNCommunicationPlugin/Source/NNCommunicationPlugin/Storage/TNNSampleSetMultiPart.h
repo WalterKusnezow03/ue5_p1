@@ -297,7 +297,7 @@ public:
     /** tries to load next batch file for training (hasNext for sucessfull out flag) */
     void NotifyLoadNextBatch(bool &hasNext) override {
         hasNext = false;
-        DebugHelper::logMessage("TNNSampleSetBaseMultiPart::NotifyLoadNextBatch");
+        DebugHelper::logMessage("TNNSampleSetBaseMultiPart::NotifyLoadNextBatch Try");
         if(accessLocked){
             DebugHelper::logMessage("TNNSampleSetBaseMultiPart::Cant Load Batch, locked");
             return;
@@ -315,6 +315,7 @@ public:
          *
          *  -> thats why batch prepared will be set to false.
         */
+        DebugHelper::logMessage("TNNSampleSetBaseMultiPart::NotifyLoadNextBatch");
         FString nameNext;
         if(GetNextUnloadedBatchName(nameNext)){
             batchPrepared = false;

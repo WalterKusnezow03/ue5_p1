@@ -93,8 +93,8 @@ void ANNCommunicationSocket::TryReadPredictionData(){
         frameManager.TryReadDataTo(frameNameResult, requestTickData->predictionData);
         requestTickData->bHasPredictionData = true; //new prediction data was read.
         frameManager.MarkReadyFalse(frameNameResult); //mark as read
-        FString message = "ANNCommunicationSocket::REQUEST FINISH Arrived IMPLICIT!";
-        DebugHelper::logMessage(message);
+        //FString message = "ANNCommunicationSocket::REQUEST FINISH Arrived IMPLICIT!";
+        //DebugHelper::logMessage(message);
     }else{
         //FString message = "ANNCommunicationSocket::Result Page Not Ready!";
         //DebugHelper::logMessage(message);
@@ -233,9 +233,9 @@ void ANNCommunicationSocket::WriteDataGroundTruth(
     TArray<uint8> &buffer
 ){
     if(buffer.Num() > 0){
-        FString message = FString::Printf(TEXT("ANNPathFinderSocket::WriteDataGroundTruth %d"),buffer.Num());
+        //FString message = FString::Printf(TEXT("ANNPathFinderSocket::WriteDataGroundTruth %d"),buffer.Num());
         //DebugHelper::showScreenMessage(message, FColor::Red);
-        DebugHelper::logMessage(message);
+        //DebugHelper::logMessage(message);
         WriteData(frameNameGroundThruth, buffer);
     }
     
