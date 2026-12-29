@@ -112,7 +112,7 @@ void APlayerControllerBase::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
 
-    processPendingRecoil();
+    //processPendingRecoil();
 
     PlayerInfo::Update(
         GetActorLocation(),
@@ -232,9 +232,9 @@ void APlayerControllerBase::LookUpAtRate(float Rate)
     }
 
     //add if look up at rate has higher priority than "this" tick
-    Rate += pendingRecoil;
-    pendingRecoil = 0.0f;
-    
+    //Rate += pendingRecoil;
+    //AddPitchRotation(pendingRecoil);
+    //pendingRecoil = 0.0f;
 
     if(Controller){
         float DeltaPitch = Rate * LookUpRateGamepad * GetWorld()->GetDeltaSeconds();
@@ -249,19 +249,54 @@ void APlayerControllerBase::LookUpAtRate(float Rate)
 	//UE_LOG(LogTemp, Warning, TEXT("Turning at rate: %f"), Rate);
 }
 
+//is not tested! 
+void APlayerControllerBase::AddPitchRotation(float DeltaPitchDeg){
+    if(CameraComponent && Controller){
+        //for some reason the rotation is unreal side flipped here
+        float flippedRotationDelta = DeltaPitchDeg * -1.0f;
+
+        FRotator currentRotation = CameraComponent->GetComponentRotation();
+        UE_LOG(LogTemp, Warning, TEXT("APlayerControllerBase::Current Pitch: %f, Adding: %f"), currentRotation.Pitch, DeltaPitchDeg);
+        
+        float newPitch = currentRotation.Pitch + flippedRotationDelta;
+        UE_LOG(LogTemp, Warning, TEXT("APlayerControllerBase::New Pitch before clamp: %f"), newPitch);
+
+        //add recoil, since set rotation is blocking any other
+        //mouse pitch input
+        if(newPitch > -89.0f && newPitch < 89.0f){
+            //for some reason the rotation is unreal side flipped here
+            AddControllerPitchInput(flippedRotationDelta);
+        }
+
+
+
+
+        /*newPitch = FMath::Clamp(newPitch, -89.0f, 89.0f);
+        UE_LOG(LogTemp, Warning, TEXT("APlayerControllerBase::New Pitch after clamp: %f"), newPitch);
+        
+        // Apply the clamped pitch to camera
+        //CameraComponent->SetWorldRotation(FRotator(newPitch, currentRotation.Yaw, currentRotation.Roll));
+        // Also sync the controller rotation
+        Controller->SetControlRotation(FRotator(newPitch, currentRotation.Yaw, currentRotation.Roll));*/
+    }
+}
+
+
+
+
 
 /// @brief add pending recoil from a weapon for example
 /// @param value 
 void APlayerControllerBase::addPendingRecoil(float value){
-    pendingRecoil += value;
+    //pendingRecoil += value;
+
+    
+
+    //debug apply immidiate.
+    AddPitchRotation(value);
 }
 
 
-/// @brief adds the pending recoil on tick
-void APlayerControllerBase::processPendingRecoil(){
-    LookUpAtRate(pendingRecoil);
-    pendingRecoil = 0.0f; //reset, no double add
-}   
 
 void APlayerControllerBase::Jump(){
     if(IsPaused() || MovementMarkedLocked()){

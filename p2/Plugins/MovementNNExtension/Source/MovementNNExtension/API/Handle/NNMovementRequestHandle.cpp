@@ -110,10 +110,9 @@ void NNMovementRequestHandle::CreateSamplesFromSlidingWindow(){
     if(!saveSamples){
         return;
     }
-
-
-
-
+    if(!CanSaveSamples()){
+        return;
+    }
 
     FNNSampleSetBase *batchTaskPtr = GetBatchTask();
     if(task && batchTaskPtr){

@@ -37,7 +37,7 @@ void FWeaponPropertyAsset::ValidatePropertiesOnInit(){
     setupFireRateRPM(fireRpm);
     setupMagSize(magSize);
     setupReloadTime(reloadTimeOfWeapon);
-    setupRecoilValue(recoilValueSaved);
+    setupRecoilValue(recoilOfWeapon);
 }
 
 void FWeaponPropertyAsset::setupRange(int rangeInCm){
@@ -84,7 +84,7 @@ void FWeaponPropertyAsset::setupReloadTime(float timein){
 }
 
 void FWeaponPropertyAsset::setupRecoilValue(float valueIn){
-    recoilValueSaved = std::abs(valueIn) * -1.0f; //up pitch negative for. reasons. Which shouldnt be.
+    recoilValueSaved = std::abs(valueIn); //abs for upwards angle pitch
 }
 
 

@@ -417,7 +417,8 @@ void AplayerScript::shoot(){
 void AplayerScript::ApplyRecoil(){
     float recoil = playerInventory.recoilValue(); 
     //DebugHelper::logMessageFloat("WeaponRecoil", recoil); //ok
-    addPendingRecoil(recoil * 10.0f);
+    //addPendingRecoil(recoil * 10.0f);
+    addPendingRecoil(recoil);
 }
 
 

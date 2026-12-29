@@ -61,6 +61,9 @@ protected:
     UPROPERTY(EditAnywhere, Category="WeaponPropertyData")
     int reloadTimeOfWeapon = 1;
 
+    UPROPERTY(EditAnywhere, Category="WeaponPropertyData")
+    float recoilOfWeapon = 0.1f;
+
 public:
     // ---- wepaon dynamic api - const! ----
     int getMagSize() const;

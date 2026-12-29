@@ -138,9 +138,9 @@ protected:
 
 	
 
-	void processPendingRecoil();
+	
 	void addPendingRecoil(float value);
-	float pendingRecoil = 0.0f;
+	
 
 
 private:
@@ -151,4 +151,6 @@ private:
 
 	void UpdateCursorVisibilityBasedOnPause();
 	bool cursorVisibleFlag = false;
+
+	void AddPitchRotation(float DeltaPitchDeg);
 };

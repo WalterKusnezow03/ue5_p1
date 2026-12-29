@@ -136,19 +136,19 @@ bool NNRequestHandle::PrepareTaskFor(FNNRequestPackage *package){
 
 
 void NNRequestHandle::OnTickTaskWaitForGroundTruth(){
-    DebugHelper::logMessage("NNRequestHandle::OnTickTaskWaitForGroundTruth - GenerateLiveImage");
+    //DebugHelper::logMessage("NNRequestHandle::OnTickTaskWaitForGroundTruth - GenerateLiveImage");
     GenerateLiveImage();
 }
 
 void NNRequestHandle::OnTickTaskArrivedGroundTruth(){
-    DebugHelper::logMessage("NNRequestHandle::OnTickTaskArrivedGroundTruth - GenerateResultImage");
+    //DebugHelper::logMessage("NNRequestHandle::OnTickTaskArrivedGroundTruth - GenerateResultImage");
     GenerateResultImage();
 }
 
 
 
 void NNRequestHandle::OnPredictionArrive(){
-    DebugHelper::logMessage("NNRequestHandle::OnTickTaskArrivedGroundTruth - GeneratePredictionImage");
+    //DebugHelper::logMessage("NNRequestHandle::OnTickTaskArrivedGroundTruth - GeneratePredictionImage");
     GeneratePredictionImage();
 }
 

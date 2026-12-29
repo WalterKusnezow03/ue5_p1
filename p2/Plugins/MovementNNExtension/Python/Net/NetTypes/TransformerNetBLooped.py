@@ -2,7 +2,7 @@ import torch
 
 from .TransformerNetB import TransformerNetB
 
-##### not tested #####
+##### is tested #####
 class TransformerNetBLooped(TransformerNetB):
 
     def __init__(

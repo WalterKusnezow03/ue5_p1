@@ -24,7 +24,18 @@ void ANNMovementSocket::OnBeginPlaySetupHandleStructure(){
     requestHandle = new NNMovementRequestHandle();
     requestTickData = new FNNRequestHandleTickDataBase();
 
-    
+
+
+    //debug set wait for gt disabled, by default is false.
+    //SetWaitForGtDisabled();
+}
+
+void ANNMovementSocket::SetWaitForGtDisabled(){
+    //debug set wait for gt disabled, by default is false.
+    NNMovementRequestHandle *handle = GetHandle();
+    if (handle){
+        handle->SetSkipWaitForGroundTruth(true);
+    }
 }
 
 void ANNMovementSocket::OnBeginPlaySetupFrameNames(){

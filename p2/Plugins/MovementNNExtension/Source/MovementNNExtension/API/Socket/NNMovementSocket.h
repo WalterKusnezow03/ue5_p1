@@ -65,6 +65,9 @@ protected:
     virtual void OnBeginPlaySetupFrameNames() override;
     virtual void OnBeginPlayLaunchPython() override;
 
+    //disable wait for groudn truth if needed, on begin play.
+    //(means we want to collect samples or not or just predict)
+    void SetWaitForGtDisabled();
 
     FString frameNameAutoRegressLoops;
     void UpdateAutogressLoopCount();

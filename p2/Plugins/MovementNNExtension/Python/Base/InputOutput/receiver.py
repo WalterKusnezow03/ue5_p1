@@ -6,7 +6,7 @@ import socket, struct
 
 
 def receive(connection):
-    #4 Bytes from header (one int)
+    #4 Bytes from header (one int) - länge der daten
     numBytesHeaderData = recv_exact(connection, 4)
     if(numBytesHeaderData):
         numBytes = struct.unpack("i", numBytesHeaderData)[0] ##one signed integer

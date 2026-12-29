@@ -157,13 +157,34 @@ def ExportNet(
     logName,
     path="Python/onnxExport/netB_ONNX.onnx"
 ):
+    print(f"{logName} [ExportNet] Starting export to: {path}")
     makeSurePathExists(path)
+    
     tensorArray = net.Tensors
+    print(f"{logName} [ExportNet] Found {len(tensorArray)} tensor(s)")
+    
     if(len(tensorArray) == 1):
-        ExportNetSingleTensor(net, logName, tensorArray[0], path)
+        print(f"{logName} [ExportNet] Using ExportNetSingleTensor path")
+        print(f"{logName} [ExportNet] Tensor info: W={tensorArray[0].W}, H={tensorArray[0].H}, Channels={tensorArray[0].Channels}")
+        try:
+            ExportNetSingleTensor(net, logName, tensorArray[0], path)
+            print(f"{logName} [ExportNet] Single tensor export SUCCESS")
+        except Exception as e:
+            print(f"{logName} [ExportNet] Single tensor export FAILED: {type(e).__name__}: {e}")
+            import traceback
+            traceback.print_exc()
+            raise
         return
     else:
-        ExportNetMultiTensor(net, logName, tensorArray, path)
+        print(f"{logName} [ExportNet] Using ExportNetMultiTensor path")
+        try:
+            ExportNetMultiTensor(net, logName, tensorArray, path)
+            print(f"{logName} [ExportNet] Multi tensor export SUCCESS")
+        except Exception as e:
+            print(f"{logName} [ExportNet] Multi tensor export FAILED: {type(e).__name__}: {e}")
+            import traceback
+            traceback.print_exc()
+            raise
         return
 
 def MakeDummyInput(Tensor):
@@ -218,7 +239,7 @@ def ExportNetSingleTensor(
                 net, 
                 dummy_input, 
                 path,                         
-                opset_version=13,             
+                opset_version=14,             # Changed from 13 to support torch.triu() for causal mask
                 input_names=['input'],        
                 output_names=['output'],      
                 do_constant_folding=False
@@ -261,7 +282,7 @@ def ExportNetMultiTensor(
             net, 
             dummy_inputs,                  # Passen als Tuple !
             path,                         
-            opset_version=13,
+            opset_version=13,              #
             input_names=input_names,       # 2 Namen in der Liste
             output_names=output_names,      
             do_constant_folding=True      

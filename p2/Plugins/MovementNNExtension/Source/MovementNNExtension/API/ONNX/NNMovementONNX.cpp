@@ -41,6 +41,11 @@ void ANNMovementONNX::OnBeginPlaySetupHandleStructure(){
     requestHandle = new NNMovementRequestHandle();
     requestTickData = new FNNRequestHandleTickDataOnnx();
 
+    //the wait for gt must be disabled here, as its not needed at all.
+    NNMovementRequestHandle *handle = GetHandle();
+    if (handle){
+        handle->SetSkipWaitForGroundTruth(true);
+    }
 }
 
 NNMovementRequestHandle *ANNMovementONNX::GetHandle(){

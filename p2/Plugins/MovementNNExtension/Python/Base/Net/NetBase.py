@@ -72,7 +72,7 @@ class NetBase(nn.Module):
 
 
     def exportNet(self):
-        #NetCheckpoint.ExportNet(self, self.logname, self.ONNXPath)
+        NetCheckpoint.ExportNet(self, self.logname, self.ONNXPath)
         return
 
     def saveCheckpoint(self):

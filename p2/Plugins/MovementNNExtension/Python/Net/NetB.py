@@ -6,7 +6,6 @@ import torch.nn as nn
 
 print("import torch done")
 
-from .NetTypes import TransformerNet as TransformerNet
 from .NetTypes import TransformerNetB as TransformerNetB
 from .NetTypes import TransformerNetBLooped as TransformerNetBLooped
 from Base.Net.TensorInput import FTensor
@@ -46,7 +45,7 @@ class NetB(NetBase.NetBase):
         #### MUST BE OVERRIDEN IN SUBCLASSES !!! #####
 
         ##debug
-        self.epochs = 500
+        self.epochs = 50
         self.batch_size = 512 #128 #32 #256
 
     def OnStartTraining(self):

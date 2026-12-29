@@ -30,9 +30,9 @@ public:
                 notified++;
             }
         }
-        DebugHelper::logMessage(
+        /*DebugHelper::logMessage(
             FString::Printf(TEXT("NNRequestHandle::HeatMapReceivers::NotifyHeatMapReceivers Notify %d"), notified)
-        );
+        );*/
     }
 
 };
