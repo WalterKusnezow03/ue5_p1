@@ -31,7 +31,8 @@ public:
 
     void processVelocityFromVehicleSpace(FVector &deltaDirection);
 
-    FVector forwardDir();
+    FVector WheelForwardDirection();
+    FVector WheelLateralDirection();
     float thetaYawRad();
     void addYaw(float angleRad);
     void copyRotation(Awheel *ptr);
@@ -42,7 +43,8 @@ public:
 
 protected:
     FVector tractionForce();
-    FVector corneringForce(float slipAngle);
+    FVector tractionForceInTireSpace();
+    FVector corneringForceInTireSpace(float slipAngle, FVector &normal, float mass, float forwardVelocity);
     FVector normalForce(FVector &normal, float mass);
 
     FVector frictionForceRoadDry(FVector &normal, FVector &velocity, float mass);
@@ -64,4 +66,6 @@ protected:
 
     FVector moveToLocalRotationSpace(FVector &dir);
     FVector moveToWorldRotationSpace(FVector &localDir);
+
+    void SetComponentRotation(FRotator rotationIn);
 };

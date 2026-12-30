@@ -4,7 +4,7 @@
 #include "GameCore/MeshGenBase/ELod.h"
 #include "MeshDataPlugin/Public/MeshGenBase/MeshData/MeshData.h"
 #include "AssetEnumCollection/assetEnums/materialEnum.h"
-#include "CoreMath/algorithm/SharedGeometryCollection/GeometryCollection.h"
+#include "CoreMath/algorithm/SharedGeometryCollection/CustomGeometryCollection.h"
 
 
 /// @brief INTERFACE ONLY
@@ -23,7 +23,7 @@ public:
     //targeted location
     virtual FVector GetActorLocation() = 0;
 
-    virtual FGeometryCollection &GetGeometryCollection() = 0;
+    virtual FCustomGeometryCollection &GetGeometryCollection() = 0;
 
 private:
 

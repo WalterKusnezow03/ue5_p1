@@ -240,7 +240,7 @@ void BuildingMaker::AddBoundsToPathFinderGeometry(
         const FVector &pivot = preparedBound.GetPivot();
         ChunkParserInterfaceBase &interfaceFound = map->findByWorldLocation(creator, pivot);
 
-        FGeometryCollection &collection = interfaceFound.GetGeometryCollection();
+        FCustomGeometryCollection &collection = interfaceFound.GetGeometryCollection();
         //add world bounds. -> are added to path finder by world coordinates
         TArray<FVector> worldPositions;
         preparedBound.GetOverrideBoundingVerteciesWorld(worldPositions);

@@ -95,12 +95,12 @@ bool ONNXModel::InitEnviroment(FString ModelPath)
         Session = new Ort::Session(*StaticEnv, StdModelPath.c_str(), localSessionOptions);
         DebugHelper::logMessage("ONNXModel init SESSION!: ", ModelPath);
     
-        UE_LOG(LogTemp, Log, TEXT("ONNX-Model wurde erfolgreich initialisiert!"));
+        UE_LOG(LogTemp, Log, TEXT("ONNXModel wurde erfolgreich initialisiert!"));
     }
     catch (const std::exception& e)
     {
         FString ErrorMsg(e.what());
-        UE_LOG(LogTemp, Error, TEXT("ONNX Session creation failed: %s"), *ErrorMsg);
+        UE_LOG(LogTemp, Error, TEXT("ONNXModel Session creation failed: %s for model (%s)"), *ErrorMsg, *ModelPath);
         return false;
     }
     return true;
@@ -126,6 +126,14 @@ void ONNXModel::AddInputTensor(FTensorSetup &other){
 
     FTensor &tensor = inputTensors.Last();
     tensor.SetupFrom(other);
+
+    //new
+    if (!memoryInfo)
+    {
+        memoryInfo = new Ort::MemoryInfo(
+            Ort::MemoryInfo::CreateCpu(OrtArenaAllocator, OrtMemTypeDefault));
+    }
+    //new
 
     Ort::Value inputTensor = Ort::Value::CreateTensor<float>(
         *memoryInfo, 
@@ -342,6 +350,7 @@ bool ONNXModel::RunModel(
     const TArrayView<float> &bufferIn,
     TArray<float> &bufferPredictionOut
 ){
+    FString reason = "";
     try
     {
         if(!bModelWasLoaded){
@@ -356,7 +365,11 @@ bool ONNXModel::RunModel(
             if(Forward(bufferPredictionOut)){
                 DebugHelper::logMessage("ONNXModel RunModel Success");
                 return true;
+            }else{
+                reason = "Forward Failed";
             }
+        }else{
+            reason = "Copy Data Tensor Failed";
         }
     }
     catch (const std::exception& e)
@@ -365,7 +378,7 @@ bool ONNXModel::RunModel(
         DebugHelper::logMessage("ONNXModel RunModel Fail: ", ErrorMsg);
         return false;
     }
-    DebugHelper::logMessage("ONNXModel RunModel Fail: Other Issue.");
+    DebugHelper::logMessage("ONNXModel RunModel Fail: Other Issue.", reason);
     return false;
 }
 
@@ -373,32 +386,38 @@ bool ONNXModel::RunModel(
 
 
 bool ONNXModel::RunModelAsync(TArray<uint8> &bufferIn, TFunction<void(TArray<float>)> OnComplete)
-{
+{   
+    DebugHelper::logMessage("ONNXModel::RunModelAsync Start with sizeBuffer ", bufferIn.Num());
     if(Uint8ToFloatConvertable(bufferIn)){
         TArrayView<float> bufferInFloatView(
             reinterpret_cast<float*>(bufferIn.GetData()), //ptr start
             bufferIn.Num() / sizeof(float) //ptr end / element end, converted to a float end.
         );
+        DebugHelper::logMessage("ONNXModel::RunModelAsync AsyncTask Allowed");
         // 1. Schiebe die schwere Berechnung auf einen Hintergrund-Thread (Worker Thread)
         AsyncTask(ENamedThreads::AnyBackgroundThreadNormalTask, [
             this, bufferInFloatView, OnComplete](){
             TArray<float> PredictionOut;
             // Berechnung im Hintergrund
+            DebugHelper::logMessage("ONNXModel::RunModelAsync AsyncTask Running");
             if (this->RunModel(bufferInFloatView, PredictionOut)){
                 // 2. Zurück auf den GameThread springen, um das Ergebnis sicher zu übergeben
                 AsyncTask(ENamedThreads::GameThread, [PredictionOut = MoveTemp(PredictionOut), OnComplete]()
                 {
                     OnComplete(PredictionOut);
+                    DebugHelper::logMessage("ONNXModel::RunModelAsync AsyncTask Finished");
                 });
             }
         });
         return true;
     }
+    DebugHelper::logMessage("ONNXModel::RunModelAsync Failed with sizeBuffer ", bufferIn.Num());
     return false;
 }
 
 
-
-
-
-
+bool ONNXModel::RunModelAsync(FONNXModelInput &input, TFunction<void(TArray<float>)> OnComplete){
+    //für jetzt: ein buffer input, nicht mehr als das.
+    TArray<uint8> &buffer = input.GetBufferForInputTensor(0);
+    return RunModelAsync(buffer, OnComplete);
+}

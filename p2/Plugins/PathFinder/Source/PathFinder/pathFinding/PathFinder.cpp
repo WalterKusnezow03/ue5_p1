@@ -279,7 +279,7 @@ void APathFinder::addNewNode(FVector a){
 }
 
 
-void APathFinder::addGeometryCollection(FGeometryCollection &collection){
+void APathFinder::addGeometryCollection(FCustomGeometryCollection &collection){
     if(quadrantMap){
         quadrantMap->addGeometryCollection(collection);
     }

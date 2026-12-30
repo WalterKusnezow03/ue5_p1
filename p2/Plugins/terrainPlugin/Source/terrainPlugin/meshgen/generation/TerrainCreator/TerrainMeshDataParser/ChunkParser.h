@@ -17,7 +17,7 @@
 
 #include "terrainPluginBase/BaseTerrainInterface/TerrainMeshDataParsingBase/ChunkParserInterfaceBase.h"
 
-#include "CoreMath/algorithm/SharedGeometryCollection/GeometryCollection.h"
+#include "CoreMath/algorithm/SharedGeometryCollection/CustomGeometryCollection.h"
 
 #include <map>
 
@@ -95,7 +95,7 @@ public:
         bool raycastOnLayer
     );
 
-    virtual FGeometryCollection &GetGeometryCollection() override;
+    virtual FCustomGeometryCollection &GetGeometryCollection() override;
 
 private:
 
@@ -122,7 +122,7 @@ private:
     std::vector<FVector> navmeshNodes;
     TArray<TArray<FVector>> navmeshConvexHulls;
 
-    FGeometryCollection pathFinderGeomtry;
+    FCustomGeometryCollection pathFinderGeomtry;
 
 
     ETerrainType thisTerrainType;

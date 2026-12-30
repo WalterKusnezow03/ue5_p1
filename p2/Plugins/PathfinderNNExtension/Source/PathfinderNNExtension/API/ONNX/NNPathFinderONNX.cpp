@@ -110,6 +110,7 @@ void ANNPathFinderONNX::PredictNode(
     if(actor){
         FString name = actor->GetName();
         PredictData(interfaceNotify, name, actor);
+        //DebugHelper::logMessage("ANNPathFinderONNX::NewRequest");
     }
 }
 

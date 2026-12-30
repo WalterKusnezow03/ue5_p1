@@ -5,10 +5,11 @@
 #include "NNCommunicationPlugin/GameNN/FONNXModelsetupBase.h"
 #include "NNCommunicationPlugin/GameNN/Tensor/FTensorSetup.h"
 #include "NNCommunicationPlugin/GameNN/Tensor/FTensor.h"
+#include "NNCommunicationPlugin/GameNN/ModelInput/FONNXModelInput.h"
 
 /// @brief Will Support Multi or Single Input nets, with single output nets
 ///
-/// CAUTION: MULTI TENSOR INPUT NOT SUPPORTED YET!
+/// CAUTION: LIMITATION: MULTI TENSOR INPUT NOT SUPPORTED YET!
 class NNCOMMUNICATIONPLUGIN_API ONNXModel {
 public:
     ONNXModel();
@@ -23,6 +24,8 @@ public:
     void LoadModel(FONNXModelsetupBase setup);
 
     bool RunModelAsync(TArray<uint8> &bufferIn, TFunction<void(TArray<float>)> OnComplete);
+    //NOT fully supported! Just tensor[0] !
+    bool RunModelAsync(FONNXModelInput &input, TFunction<void(TArray<float>)> OnComplete);
 
     bool WasLoaded();
 

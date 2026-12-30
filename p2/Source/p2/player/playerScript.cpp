@@ -291,9 +291,10 @@ void AplayerScript::interact(){
 	Super::interact(); //performs Raycast and sets AActor* interactedActorPointer!!
 
     //show if held pressed
-    DebugHelper::showScreenMessage("AplayerScript::Interact E", FColor::Green);
+    DebugHelper::showScreenMessage("AplayerScript::Interact E", FColor::Yellow);
 
     if(interactedActorPointer){
+        DebugHelper::showScreenMessage("AplayerScript::Interact E", FColor::Green);
         Aweapon *weapon = Cast<Aweapon>(interactedActorPointer);
         if(weapon){
             pickUpWeaponIntoInventoryIfNeededAndAttachToBoneController(weapon);
@@ -302,6 +303,7 @@ void AplayerScript::interact(){
 
         AvehicleBase *vehicle = Cast<AvehicleBase>(interactedActorPointer);
         if(vehicle != nullptr){
+            DebugHelper::showScreenMessage("AplayerScript::Interact E as Driver!", FColor::Orange);
             vehicle->seatAsDriver(this); //interface passed here
             return;
         }
@@ -731,7 +733,22 @@ void AplayerScript::SetupPlateCarrierOnBeginPlay(){
     
 
 #include "MovementNNExtension/API/PublicInterface/NNMovementApi.h"
+
+
+bool AplayerScript::CanUseMovementApi(){
+    //if the player is using a vehicle we do not want trajectory 
+    //prediction right now.
+    if(IsSeated()){
+        return false;
+    }
+
+    return true;
+}
+
 void AplayerScript::DebugNNMovementApi(float deltatime){
+    if(!CanUseMovementApi()){
+        return;
+    }
     if(!alreadyRequestedMovement){
         NNMovementApi::PredictTrajectories(
             this, //INNMovementInterface *interfaceNotify,

@@ -231,39 +231,36 @@ void APlayerControllerBase::LookUpAtRate(float Rate)
         return;
     }
 
-    //add if look up at rate has higher priority than "this" tick
-    //Rate += pendingRecoil;
-    //AddPitchRotation(pendingRecoil);
-    //pendingRecoil = 0.0f;
 
     if(Controller){
         float DeltaPitch = Rate * LookUpRateGamepad * GetWorld()->GetDeltaSeconds();
         FRotator currentRotaion = Controller->GetControlRotation();
-        float newPichAbs = std::abs(currentRotaion.Pitch + DeltaPitch);
-        if(newPichAbs < 89.0f){
-            AddControllerPitchInput(Rate * LookUpRateGamepad * GetWorld()->GetDeltaSeconds());
-        }    
+        float newPitch = currentRotaion.Pitch + DeltaPitch;
+        if(CameraPitchInValidRange(newPitch)){
+            //AddControllerPitchInput(Rate * LookUpRateGamepad * GetWorld()->GetDeltaSeconds());
+            AddControllerPitchInput(DeltaPitch);
+        }
     }
     
 	//AddControllerPitchInput(Rate * LookUpRateGamepad * GetWorld()->GetDeltaSeconds());
 	//UE_LOG(LogTemp, Warning, TEXT("Turning at rate: %f"), Rate);
 }
 
-//is not tested! 
+//is tested
 void APlayerControllerBase::AddPitchRotation(float DeltaPitchDeg){
     if(CameraComponent && Controller){
         //for some reason the rotation is unreal side flipped here
         float flippedRotationDelta = DeltaPitchDeg * -1.0f;
 
         FRotator currentRotation = CameraComponent->GetComponentRotation();
-        UE_LOG(LogTemp, Warning, TEXT("APlayerControllerBase::Current Pitch: %f, Adding: %f"), currentRotation.Pitch, DeltaPitchDeg);
+        //UE_LOG(LogTemp, Warning, TEXT("APlayerControllerBase::Current Pitch: %f, Adding: %f"), currentRotation.Pitch, DeltaPitchDeg);
         
         float newPitch = currentRotation.Pitch + flippedRotationDelta;
-        UE_LOG(LogTemp, Warning, TEXT("APlayerControllerBase::New Pitch before clamp: %f"), newPitch);
+        //UE_LOG(LogTemp, Warning, TEXT("APlayerControllerBase::New Pitch before clamp: %f"), newPitch);
 
         //add recoil, since set rotation is blocking any other
         //mouse pitch input
-        if(newPitch > -89.0f && newPitch < 89.0f){
+        if(CameraPitchInValidRange(newPitch)){
             //for some reason the rotation is unreal side flipped here
             AddControllerPitchInput(flippedRotationDelta);
         }
@@ -281,17 +278,13 @@ void APlayerControllerBase::AddPitchRotation(float DeltaPitchDeg){
     }
 }
 
-
-
-
+bool APlayerControllerBase::CameraPitchInValidRange(float angle){
+    return angle > -89.0f && angle < 89.0f;
+}
 
 /// @brief add pending recoil from a weapon for example
 /// @param value 
 void APlayerControllerBase::addPendingRecoil(float value){
-    //pendingRecoil += value;
-
-    
-
     //debug apply immidiate.
     AddPitchRotation(value);
 }
@@ -501,4 +494,12 @@ InputContainer &APlayerControllerBase::input(){
 }
 void APlayerControllerBase::setDriverLocation(FVector &location){
     SetActorLocation(location);
+}
+
+void APlayerControllerBase::SetSeatedStatus(bool flag){
+    cachedSeatedState = flag;
+}
+
+bool APlayerControllerBase::IsSeated() const {
+    return cachedSeatedState;
 }

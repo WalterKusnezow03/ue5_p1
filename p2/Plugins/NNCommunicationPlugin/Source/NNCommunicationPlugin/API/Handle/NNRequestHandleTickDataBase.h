@@ -49,5 +49,6 @@ struct NNCOMMUNICATIONPLUGIN_API FNNRequestHandleTickDataBase {
         groundTruthBinaryOut.Empty();
         requestDataOut.Empty();
         batchDataOut.Empty();
+        modelInput.Empty();
     }
 };

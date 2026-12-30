@@ -284,7 +284,7 @@ void ChunkParser::createFoliageAndPushNodesAroundFoliageToNavMesh(
 
 }
 
-FGeometryCollection &ChunkParser::GetGeometryCollection(){
+FCustomGeometryCollection &ChunkParser::GetGeometryCollection(){
     return pathFinderGeomtry;
 }
 

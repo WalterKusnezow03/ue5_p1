@@ -20,6 +20,8 @@ public:
     std::vector<const char*> GetInputNames();
     std::vector<const char*> GetOutputNames();
 
+    
+
 protected:
     FString PluginDir(FString pluginName);
 

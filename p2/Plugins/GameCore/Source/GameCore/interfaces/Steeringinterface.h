@@ -28,4 +28,7 @@ public:
 	// virtual void a() = 0;
     virtual InputContainer &input() = 0;
     virtual void setDriverLocation(FVector &location) = 0;
+
+	//override to cache seated state
+	virtual void SetSeatedStatus(bool flag) = 0;
 };

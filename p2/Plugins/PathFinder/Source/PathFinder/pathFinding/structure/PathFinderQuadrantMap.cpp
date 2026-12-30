@@ -204,7 +204,7 @@ void PathFinderQuadrantMap::addAllNodes(std::vector<PathFinderNode*> &nodes){
 }
 
 
-void PathFinderQuadrantMap::addGeometryCollection(FGeometryCollection &collection){
+void PathFinderQuadrantMap::addGeometryCollection(FCustomGeometryCollection &collection){
     addNewNodes(collection.GetRawNodes());
     addConvexHulls(collection.GetRawConvexHulls());
     

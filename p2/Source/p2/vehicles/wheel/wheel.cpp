@@ -94,7 +94,7 @@ void Awheel::addYaw(float angleRad){
     if(debugPrint) DebugHelper::showScreenMessage("YAW ", (float)yawAngle);
 
     FRotator r = rotation.extractRotator();
-    SetActorRotation(r);
+    SetComponentRotation(r);
 }
 
 float Awheel::clampRotationAdd(float yawAdd){
@@ -107,7 +107,6 @@ float Awheel::clampRotationAdd(float yawAdd){
         yawAdd = yawAdd - (result - (-1.0f *maxSteerAngleRad));
         return yawAdd;
     }
-
     return yawAdd;
 }
 
@@ -115,7 +114,17 @@ void Awheel::copyRotation(Awheel *ptr){
     if(ptr != nullptr){
         yawAngle = ptr->yawAngle;
         rotation = ptr->rotation;
-        SetActorRotation(ptr->GetActorRotation());
+        SetComponentRotation(ptr->GetActorRotation());
+    }
+}
+
+void Awheel::SetComponentRotation(FRotator rotationIn){
+    if(AActor* Parent = GetAttachParentActor()){
+        // Hat einen Parent → local space
+        SetActorRelativeRotation(rotationIn);
+    } else {
+        // Kein Parent → world space
+        SetActorRotation(rotationIn);
     }
 }
 
@@ -187,10 +196,18 @@ FVector Awheel::moveToWorldRotationSpace(FVector &localDir){
 }
 
 
-FVector Awheel::forwardDir(){
+FVector Awheel::WheelForwardDirection(){
     FVector forwardDefault(1, 0, 0);
     FVector result = rotation * forwardDefault;
     return result.GetSafeNormal();
+}
+
+FVector Awheel::WheelLateralDirection(){
+    FVector forwardDirTire = WheelForwardDirection();
+
+    //aussen zeigende achse erzeugen
+    FVector lateralForceDirection = FVector::CrossProduct(forwardDirTire, FVector(0, 0, 1)); //orthogonal zu up und forward
+    return lateralForceDirection.GetSafeNormal();
 }
 
 FVector Awheel::AllForces(
@@ -199,13 +216,22 @@ FVector Awheel::AllForces(
     float massPerWheel,
     FVector carLocalVelocity
 ){
+    //moving local vehicle direction into local rotation
+    //space of tire
+    float forwardVelocityBeforeConversion = carLocalVelocity.X;
+    
     carLocalVelocity = moveToLocalRotationSpace(carLocalVelocity); //make local for friction force
 
+    FVector traction = tractionForce(); // tractionForceInTireSpace();
+    FVector cornering = corneringForceInTireSpace(slipAngle, normal, massPerWheel, forwardVelocityBeforeConversion);
+    FVector normal_force = normalForce(normal, massPerWheel);
+    FVector friction = frictionForceRoadDry(normal, carLocalVelocity, massPerWheel);
+
     FVector sum =
-        tractionForce() +
-        corneringForce(slipAngle) +
-        normalForce(normal, massPerWheel) +
-        frictionForceRoadDry(normal, carLocalVelocity, massPerWheel);
+        traction +
+        //cornering +
+        //#//normal_force +
+        friction;
 
     return sum;
 }
@@ -234,8 +260,12 @@ FVector Awheel::tractionForce(){
     return force;
 }
 
+FVector Awheel::tractionForceInTireSpace(){
+    FVector result = tractionForce();
+    return moveToWorldRotationSpace(result);
+}
 
-FVector Awheel::corneringForce(float slipAngle){
+FVector Awheel::corneringForceInTireSpace(float slipAngle, FVector &normal, float mass, float forwardVelocity){
     /*
     
     In high speed cornering, the tires develop lateral forces also known as the 
@@ -248,29 +278,23 @@ FVector Awheel::corneringForce(float slipAngle){
     */
     
 
-
-    //is lateral force, rothogonal zu reifen richtung und up
-    FVector forward = forwardDir();
-
-    FVector lateralForceDirection = FVector::CrossProduct(forward, FVector(0, 0, 1)); //orthogonal zu up und forward
-    lateralForceDirection = lateralForceDirection.GetSafeNormal();
-
+    //aussen zeigende achse erzeugen
+    FVector lateralForceDirection = WheelLateralDirection();
 
     //cornering stiffness [in N/rad] (z. B. 5000–150000) was ist das ?
+    //float stiffness = 5000.0f;
     float stiffness = 5000.0f;
 
-    //warum * -1 ?:
-    //entgegen wirken der reifen rotation, das ist das driften
-    //scheinbar
-    FVector corneringForce = -1.0f * stiffness * slipAngle * lateralForceDirection; 
-
-    if(debugPrint) DebugHelper::showScreenMessage("cornering ", corneringForce);
+    FVector corneringForce = -1.0f * stiffness * slipAngle * lateralForceDirection;
+    
+    // Cornering only happens when moving forward
+    // Ramps up to full strength at 500 cm/s (~18 km/h)
+    float speedFactor = forwardVelocity > 0 ? std::min(1.0f, forwardVelocity / 500.0f) : 0.0f;
+    corneringForce *= speedFactor;
+    
     return corneringForce;
 
-    //return FVector(0, 0, 0);
 }
-
-
 
 
 FVector Awheel::frictionForceRoadDry(
@@ -328,10 +352,16 @@ FVector Awheel::frictionForce(
         return FVector(0, 0, 0);
     }
 
+    // Berechne Normal-Kraft Magnitude
+    float normalForceMag = normalForceMagnitude(normal, mass);
+
     // Gleit-/Haftreibungsrichtung: Tangential zur Oberfläche, entgegen Bewegungsrichtung
     FVector tangentialVelocity = velocity - FVector::DotProduct(velocity, normal) * normal;
     FVector frictionDir = -1.0f * tangentialVelocity.GetSafeNormal();
-    FVector frictionForce = haftReibungszahl * frictionDir;
+    
+    // Magnitude = mu * N
+    float frictionMagnitude = haftReibungszahl * normalForceMag;
+    FVector frictionForce = frictionMagnitude * frictionDir;
 
     if(debugPrint) DebugHelper::showScreenMessage("frictionForce ", frictionForce);
 

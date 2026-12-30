@@ -12,7 +12,7 @@
 
 #include "PathFinder/pathFinding/structure/PathFinderQuadrantMap.h"
 
-#include "CoreMath/algorithm/SharedGeometryCollection/GeometryCollection.h"
+#include "CoreMath/algorithm/SharedGeometryCollection/CustomGeometryCollection.h"
 
 #include "PathFinder.generated.h"
 
@@ -123,7 +123,7 @@ public:
 
 	void addAllPolygons(std::vector<FMeshedPolygon *> &polygons);
 
-	void addGeometryCollection(FGeometryCollection &collection);
+	void addGeometryCollection(FCustomGeometryCollection &collection);
 
 protected:
 	void addNewNode(FVector a);

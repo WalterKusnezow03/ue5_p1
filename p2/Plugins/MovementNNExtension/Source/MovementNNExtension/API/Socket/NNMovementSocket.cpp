@@ -30,6 +30,7 @@ void ANNMovementSocket::OnBeginPlaySetupHandleStructure(){
     //SetWaitForGtDisabled();
 }
 
+//is not used right now and serves mainly debug purposes
 void ANNMovementSocket::SetWaitForGtDisabled(){
     //debug set wait for gt disabled, by default is false.
     NNMovementRequestHandle *handle = GetHandle();

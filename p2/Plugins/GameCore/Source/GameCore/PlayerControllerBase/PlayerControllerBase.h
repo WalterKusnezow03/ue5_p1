@@ -35,9 +35,10 @@ public:
 
 	void SetMovementLocked(bool flag);
 
-	//steering
+	//steering and vehicles
 	virtual InputContainer &input() override;
 	virtual void setDriverLocation(FVector &location) override;
+	void SetSeatedStatus(bool flag) override;
 
 	//returns the player controller of this character
 	APlayerController *GetPlayerController();
@@ -53,6 +54,10 @@ protected:
 
 	//tracks input for steering vehicles, and unseat
 	InputContainer playerInputContainer;
+
+	//unseat state cached
+	bool cachedSeatedState = false;
+	bool IsSeated() const;
 
 	/// @brief should be overriden!
 	virtual bool IsPaused();
@@ -153,4 +158,6 @@ private:
 	bool cursorVisibleFlag = false;
 
 	void AddPitchRotation(float DeltaPitchDeg);
+
+	bool CameraPitchInValidRange(float angle);
 };

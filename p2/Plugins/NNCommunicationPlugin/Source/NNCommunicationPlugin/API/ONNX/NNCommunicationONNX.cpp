@@ -83,7 +83,7 @@ void ANNCommunicationONNX::Tick(float deltatime){
     Super::Tick(deltatime);
 
     if(logConnection){
-        DebugHelper::showScreenMessage("ANNPathFinderONNX::Active", FColor::Cyan);
+        DebugHelper::showScreenMessage("ANNCommunicationONNX::Active", FColor::Cyan);
     }
 
     if(!requestTickData){
@@ -98,31 +98,46 @@ void ANNCommunicationONNX::Tick(float deltatime){
         if(PrepareRequestData(deltatime)){
             requestTickData->bIsBusy = true;
 
-            bool result = model->RunModelAsync(requestTickData->requestDataOut, [this](TArray<float> predictionGenerated)
+            LogStateMessage("HasTaskActiveNow");
+
+            //get from model data
+            //FONNXModelInput modelInput;
+
+            //old: bool result = model->RunModelAsync(requestTickData->requestDataOut, [this](TArray<float> predictionGenerated)
+            bool result = model->RunModelAsync(requestTickData->modelInput, [this](TArray<float> predictionGenerated)
             {
                 // DIESER BLOCK LÄUFT AUTOMATISCH WIEDER IM GAMETHREAD
                 //Notify immidiate
                 this->requestHandle->ReadDataResultImmidiate(predictionGenerated);
                 this->requestTickData->bIsBusy = false;
+                LogStateMessage("TaskFinishedNow - OK");            
             });
             if(!result){
                 requestTickData->bIsBusy = false;
+                LogStateMessage("TaskFinishedNow - No Result!");
             }
         }
     }
-
-
-
-    
-    
 }
+
+//debug
+void ANNCommunicationONNX::LogStateMessage(FString someMessage){
+    DebugHelper::logMessage(
+        FString::Printf(
+            TEXT("ANNCommunicationONNX::%s %s"), *someMessage, *this->GetName()
+        )
+    );
+}
+
+
+
 
 bool ANNCommunicationONNX::PrepareRequestData(float deltatime){
     if(!requestTickData){
         return false;
     }
     if(requestTickData->bIsBusy){
-        DebugHelper::showScreenMessage("ANNPathFinderONNX::BUSY", FColor::Orange);
+        DebugHelper::showScreenMessage("ANNCommunicationONNX::BUSY", FColor::Orange);
         return false;
     }
 

@@ -26,14 +26,14 @@ void ANNPathFinderSocket::MakePathFinderSocketInstance(UWorld* World)
 
 #include "NNCommunicationPlugin/Settings/NNSetting.h"
 
-void ANNCommunicationSocket::OnBeginPlaySetupHandleStructure(){
+void ANNPathFinderSocket::OnBeginPlaySetupHandleStructure(){
     requestHandle = new NNRequestHandle();
     requestTickData = new FNNRequestHandleTickDataBase();
 
     
 }
 
-void ANNCommunicationSocket::OnBeginPlaySetupFrameNames(){
+void ANNPathFinderSocket::OnBeginPlaySetupFrameNames(){
     //just as used with python process!
     //ANNPathFinderSF means ANNPathFinderSharedFrame
     frameNameRequest = "ANNPathFinderSFIN";
@@ -43,7 +43,7 @@ void ANNCommunicationSocket::OnBeginPlaySetupFrameNames(){
     frameNameNNType = "ANNPathFinderSFNN";
 }
 
-void ANNCommunicationSocket::OnBeginPlayLaunchPython(){
+void ANNPathFinderSocket::OnBeginPlayLaunchPython(){
     LaunchPythonProcess(
         "PathFinderNNExtension", 
         "nnpathfinder_server.py", //local nnpathfinder_server.py, from this plugin

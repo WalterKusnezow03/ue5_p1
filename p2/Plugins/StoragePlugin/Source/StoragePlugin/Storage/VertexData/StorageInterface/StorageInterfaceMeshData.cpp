@@ -481,6 +481,32 @@ void StorageInterfaceMeshData::loadInfoData(
         FMemory::Memcpy(infoData[i], Ptr, sizeof(int32));
         Ptr += sizeof(int32);
     }
+    
+
+    //DEBUG
+    // Validate sizes to prevent memory corruption
+    // Max reasonable size: 50 million vertices/entries per array
+    const int32 MAX_ARRAY_SIZE = 50000000;
+    
+    if (vertexCount < 0 || vertexCount > MAX_ARRAY_SIZE ||
+        normalCount < 0 || normalCount > MAX_ARRAY_SIZE ||
+        uvCount < 0 || uvCount > MAX_ARRAY_SIZE ||
+        triangleCount < 0 || triangleCount > MAX_ARRAY_SIZE ||
+        colorCount < 0 || colorCount > MAX_ARRAY_SIZE ||
+        charCount < 0 || charCount > MAX_ARRAY_SIZE)
+    {
+        DebugHelper::logMessage(FString::Printf(
+            TEXT("INVALID ARRAY SIZES READ FROM BIN FILE - Possible corruption! vertex=%d, normal=%d, uv=%d, triangle=%d, color=%d, char=%d"),
+            vertexCount, normalCount, uvCount, triangleCount, colorCount, charCount));
+        
+        // Reset to safe values
+        vertexCount = 0;
+        normalCount = 0;
+        uvCount = 0;
+        triangleCount = 0;
+        colorCount = 0;
+        charCount = 0;
+    }
 }
 
 

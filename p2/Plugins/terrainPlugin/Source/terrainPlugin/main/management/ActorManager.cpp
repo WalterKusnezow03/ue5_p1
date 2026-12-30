@@ -113,6 +113,15 @@ void ActorManager::ClearChunkHeaderAndParserMap(){
 }
 
 void ActorManager::loadWorldMeshData(FString worldLevelString){
+
+    ULoadingScreenGameInstance::UpdateLoadingEntry(
+        "ActorManager::loadTerrain", 
+        "Load Terrain chunks...",
+        [this](){
+            
+        }
+    );
+
     //try to load Chunk Data into chunkparser map.
     if(chunkMeshDataParserMap.loadWorldLevel(worldLevelString, chunkHeaderMap)){
         DebugHelper::logMessage("ActorManager: Chunks loaded from SSD ", worldLevelString);
@@ -120,7 +129,7 @@ void ActorManager::loadWorldMeshData(FString worldLevelString){
         
         ULoadingScreenGameInstance::UpdateLoadingEntry(
             "ActorManager::loadTerrain", 
-            "Load Terrain chunks...",
+            "Apply Terrain chunks...",
             [this, worldLevelString](){
                 applyChunkmeshDataCompletly();
                 DebugHelper::logMessage("ActorManager: terrain loading from SSD finished!", worldLevelString);

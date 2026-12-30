@@ -2,10 +2,12 @@
 
 FONNXModelsetup::FONNXModelsetup(){
     SetupFromType(EPolygonSampleType::EMeshedPolygonTrajectoryLayered); //default
+    FString tmp = MakeFilePath();
 }
 
 FONNXModelsetup::FONNXModelsetup(EPolygonSampleType type){
     SetupFromType(type);
+    FString tmp = MakeFilePath();
 }
 
 void FONNXModelsetup::SetupFromType(EPolygonSampleType type){

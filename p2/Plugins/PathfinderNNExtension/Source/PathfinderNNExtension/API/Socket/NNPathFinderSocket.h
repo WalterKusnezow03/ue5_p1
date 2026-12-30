@@ -41,6 +41,10 @@ protected:
 
     bool logConnection = false;
 
+    void OnBeginPlaySetupFrameNames() override;
+    void OnBeginPlayLaunchPython() override;
+    void OnBeginPlaySetupHandleStructure() override;
+
 public:
     static void MakePathFinderSocketInstance(UWorld *world);
 

@@ -39,8 +39,14 @@ protected:
     float rearFrontDistance = 500.0f;
     float mass = 2000.0f; //in kg
 
+    float steerTheta = 0.0f;
+
     void findWheels();
     void findRearFrontDistance();
+
+    void configFWD();
+    void configRWD();
+    void configAWD();
 
     void createMeshIfNeeded();
     void createWheels();
@@ -59,5 +65,5 @@ protected:
 
     void IntegrateMovement(FVector &accelerationlocal, float deltatime);
 
-    
+    void DrawForce(Awheel *wheel, FVector &local);
 };

@@ -3,7 +3,7 @@
 #include "CoreMinimal.h"
 #include "PathFinderQuadrant.h"
 #include "PathFinderNode.h"
-#include "CoreMath/algorithm/SharedGeometryCollection/GeometryCollection.h"
+#include "CoreMath/algorithm/SharedGeometryCollection/CustomGeometryCollection.h"
 
 class APathFinder;
 
@@ -49,7 +49,7 @@ public:
     //generates a new downsampled hull: positions must be in world space!
     void addNewHull(const FMeshedPolygonHullIndices &polygon);
     void addNewHulls(TArray<FMeshedPolygonHullIndices *> &polygons);
-    void addGeometryCollection(FGeometryCollection &collection);
+    void addGeometryCollection(FCustomGeometryCollection &collection);
 
 protected:
     APathFinder *parent = nullptr;

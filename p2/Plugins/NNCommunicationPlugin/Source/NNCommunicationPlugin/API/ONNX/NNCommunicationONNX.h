@@ -54,7 +54,7 @@ protected:
     //FNNRequestHandleTickData requestTickData;
     FNNRequestHandleTickDataOnnx *requestTickData = nullptr;
 
-    
+    void LogStateMessage(FString someMessage);
 
 public:
     //predicts a node if task not qeued

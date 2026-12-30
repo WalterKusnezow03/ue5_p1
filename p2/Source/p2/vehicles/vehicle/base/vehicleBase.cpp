@@ -12,12 +12,26 @@ void AvehicleBase::BeginPlay(){
     SetActorTickEnabled(true);
 }
 
+void AvehicleBase::EndPlay(const EEndPlayReason::Type EndPlayReason){
+    driverInterface = nullptr;
+    requestUnseat = false;
+    Super::EndPlay(EndPlayReason);
+}
+
 void AvehicleBase::copyTransformOnStart(){
     FVector currentLocation = GetActorLocation();
     translation.setTranslation(currentLocation);
 
     FRotator r = GetActorRotation();
     rotation.setRotation(r);
+}
+
+void AvehicleBase::UpdateVehicleRotation(MMatrix &rotationIn){
+    //update rotation matrix
+    rotation = rotationIn;
+
+    FRotator rotator = rotation.extractRotator();
+    SetActorRotation(rotator);
 }
 
 void AvehicleBase::Tick(float deltatime){
@@ -27,18 +41,38 @@ void AvehicleBase::Tick(float deltatime){
 
 void AvehicleBase::processPlayerInputUnseatCheck(float deltatime){
     TickUnseatTimer(deltatime);
-    if (driverInterface != nullptr)
-    {
-        //input
+    ExitVehicleIfRequested();
+}
+
+void AvehicleBase::ExitVehicleIfRequested(){
+    if(HasDriver()){
+
+        bool tryUnseat = false;
         InputContainer &inputRef = driverInterface->input();
         if(inputRef.interactKeyWasPressed()){
-            if(canUnseat()){
-                driverInterface = nullptr;
-                resetUnseatTimer();
-            }
+            //gets key until copied (is Cached otherwise)
+            //requestUnseat = true;
+            tryUnseat = true;
+        }
+        if(tryUnseat && canUnseat()){
+            requestUnseat = true;
+        }
+
+        //if already requested the timer is running
+        //and can be checked for "unseat"
+        if(requestUnseat && canUnseat()){
+            requestUnseat = false;
+            driverInterface = nullptr; //unseats the driver since the reference is removed
+            resetUnseatTimer();
+
         }
     }
 }
+
+bool AvehicleBase::HasDriver(){
+    return driverInterface != nullptr;
+}
+
 
 
 MMatrix AvehicleBase::transform(){
@@ -62,13 +96,13 @@ float AvehicleBase::velocity(){
 
 
 
-
+/*
 float AvehicleBase::SlipAngle(){
     //find velocity and move to car rotation system
     FVector localMovementDirectionNormalized = velocityLocal.GetSafeNormal();
 
     //x axis ist immer forward
-    FVector xAxis(1, 0, 0);
+    FVector xAxis(1.0f, 0.0f, 0.0f);
     float slipAngle = FVector::DotProduct(
         localMovementDirectionNormalized, 
         xAxis
@@ -88,8 +122,26 @@ float AvehicleBase::SlipAngle(){
 
     return slipAngle;
 
-}
+}*/
 
+
+float AvehicleBase::SlipAngle(){
+    // Slip angle is the angle between vehicle heading and velocity direction
+    // In local vehicle space: X is forward, Y is right
+    
+    // Clamp to avoid division by zero or noise when velocity is very small
+    if(velocityLocal.Length() < 0.1f){
+        return 0.0f;
+    }
+    
+    FVector localVelocityNormalized = velocityLocal.GetSafeNormal();
+    
+    // atan2(Y, X) gives us the angle from forward (X) axis
+    // Positive = sliding right, Negative = sliding left
+    float slipAngle = std::atan2f(localVelocityNormalized.Y, localVelocityNormalized.X);
+    
+    return slipAngle;
+}
 
 
 
@@ -103,13 +155,19 @@ void AvehicleBase::seatAsDriver(ISteeringinterface *driverIn){
     if(driverIn != nullptr){
         driverInterface = driverIn;
         DebugHelper::showScreenMessage("DRIVER SEAT", FColor::Cyan);
+        DebugHelper::logMessage("AvehicleBase::seatAsDriver");
         resetUnseatTimer();
+
+        driverIn->SetSeatedStatus(true);
     }
 }
 
 void AvehicleBase::resetUnseatTimer(){
     float time = 1.0f;
     unseatTimer.Begin(time);
+
+    //reset unseat flag request aswell.
+    requestUnseat = false;
 }
 
 void AvehicleBase::TickUnseatTimer(float deltaTime){

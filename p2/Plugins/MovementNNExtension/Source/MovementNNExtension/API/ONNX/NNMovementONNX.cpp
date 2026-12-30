@@ -26,7 +26,7 @@ void ANNMovementONNX::MakeMovementONNXInstance(UWorld* World)
     }
     if (World){
         FActorSpawnParameters SpawnParams;
-        SpawnParams.Name = TEXT("ANNPathFinderAPIActor");
+        SpawnParams.Name = TEXT("ANNMovementONNXAPIActor");
         FVector Location = FVector::ZeroVector;
         FRotator Rotation = FRotator::ZeroRotator;
         ANNMovementONNX* Spawned = World->SpawnActor<ANNMovementONNX>(
@@ -42,10 +42,10 @@ void ANNMovementONNX::OnBeginPlaySetupHandleStructure(){
     requestTickData = new FNNRequestHandleTickDataOnnx();
 
     //the wait for gt must be disabled here, as its not needed at all.
-    NNMovementRequestHandle *handle = GetHandle();
-    if (handle){
-        handle->SetSkipWaitForGroundTruth(true);
-    }
+    //NNMovementRequestHandle *handle = GetHandle();
+    //if (handle){
+    //    handle->SetSkipWaitForGroundTruth(true);
+    //}
 }
 
 NNMovementRequestHandle *ANNMovementONNX::GetHandle(){
@@ -84,6 +84,7 @@ void ANNMovementONNX::PredictTrajectories(
     if(actor){
         FString name = actor->GetName();
         PredictData(interfaceNotify, name, actor);
+        //DebugHelper::logMessage("ANNMovementONNX::NewRequest");
     }
 }
 

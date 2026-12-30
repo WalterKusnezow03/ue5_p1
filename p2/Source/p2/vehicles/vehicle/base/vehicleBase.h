@@ -14,11 +14,14 @@ GENERATED_BODY()
 public:
     AvehicleBase();
     virtual void BeginPlay() override;
+    virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
     virtual void Tick(float deltatime) override;
 
     virtual void seatAsDriver(ISteeringinterface *driverIn);
 
 protected:
+    void UpdateVehicleRotation(MMatrix &rotationIn);
+
     void processPlayerInputUnseatCheck(float deltaTime);
 
     void copyTransformOnStart();
@@ -44,4 +47,8 @@ protected:
 
     FVector velocityLocal;
     FVector velocityWorld;
+
+    bool requestUnseat = false;
+    void ExitVehicleIfRequested();
+    bool HasDriver();
 };

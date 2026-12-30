@@ -164,6 +164,7 @@ protected:
 
 	bool alreadyRequestedMovement = false;
 	void DebugNNMovementApi(float deltatime);
+	bool CanUseMovementApi();
 	void ProjectAllToFloor(
 		const TArray<FVector> &buffer,
 		TArray<FVector> &projected

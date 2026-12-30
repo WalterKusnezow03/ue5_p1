@@ -36,9 +36,10 @@ void AvehicleCar::BeginPlay(){
     
     findWheels();
     findRearFrontDistance();
+
+    //debug
+    configRWD();
 }
-
-
 
 void AvehicleCar::findRearFrontDistance(){
     rearFrontDistance = 500.0f;
@@ -47,6 +48,25 @@ void AvehicleCar::findRearFrontDistance(){
         FVector b = rearRight->GetActorLocation();
         rearFrontDistance = FVector::Dist(a, b);
     }
+}
+
+void AvehicleCar::configFWD(){
+    // Vorderräder haben Traktion - nichts disablen!
+    // Hinterräder nur Lenkung
+    if(rearRight != nullptr) rearRight->disableTraction();
+    if(rearLeft != nullptr) rearLeft->disableTraction();
+}
+
+void AvehicleCar::configRWD(){
+    // Front wheels steering only (no traction)
+    if(frontRight != nullptr) frontRight->disableTraction();
+    if(frontLeft != nullptr) frontLeft->disableTraction();
+    // Rear wheels have traction (enabled by default)
+}
+
+void AvehicleCar::configAWD(){
+    // All wheels have traction (all enabled)
+    // Nothing needs to be disabled
 }
 
 
@@ -66,11 +86,11 @@ void AvehicleCar::findWheels(){
                 if(wheelCasted != nullptr){
                     if(name.Contains("FrontRight")){
                         frontRight = wheelCasted;
-                        frontRight->disableTraction();
+                        //frontRight->disableTraction();
                     }
                     if(name.Contains("FrontLeft")){
                         frontLeft = wheelCasted;
-                        frontLeft->disableTraction();
+                        //frontLeft->disableTraction();
                     }
                     if(name.Contains("RearRight")){
                         rearRight = wheelCasted;
@@ -85,7 +105,17 @@ void AvehicleCar::findWheels(){
 }
 
 
-
+/**
+ * anmerkungen:
+ * drehen sich die räder beim schlittern aktuell von alleine?
+ * das ist komisch.
+ * Dasd koordinaten system scheint nicht angepasst zu sein.
+ * Es muss set copomponent rotation sein, auf einem self parent. 
+ * (oder auch nicht, ich weiss es noch nicht.)
+ * 
+ * kann man partikel effekte haben bei driften?
+ * wäre schön und dann besser sichtbar alles.
+ */
 
 
 
@@ -102,7 +132,7 @@ void AvehicleCar::processDriverInput(float deltatime){
 
         //set location
         FVector seatLocation = GetActorLocation(); //erstmal so
-        driverInterface->setDriverLocation(seatLocation);
+        driverInterface->setDriverLocation(seatLocation); //update player position
 
         //input
         InputContainer &inputRef = driverInterface->input();
@@ -119,7 +149,10 @@ void AvehicleCar::steer(float deltatime, float scalarDirection){
     float steer = steerSpeedRadPerSecond * deltatime * scalarDirection;
     if(frontRight != nullptr && frontLeft != nullptr){
         frontRight->addYaw(steer);
-        frontLeft->copyRotation(frontRight);
+        frontLeft->addYaw(steer);
+        
+        
+        //frontLeft->copyRotation(frontRight);
     }
 }
 
@@ -198,18 +231,22 @@ void AvehicleCar::applyForces(float deltaTime){
     {
         Awheel *current = allWheels[i];
         if(current){
-            totalForce += current->AllForces(
+            FVector localForce = current->AllForces(
                 normal, 
                 slipAngle, 
                 massPerWheel,
                 velocityLocal
             );
+            totalForce += localForce;
+            
+            DrawForce(current, localForce);
         }
     }
 
     if(showScreenLog){
         DebugHelper::showScreenMessage("Slip: ", (float)slipAngle);
         DebugHelper::showScreenMessage("force ", totalForce);
+        DebugHelper::showScreenMessage("mass ", mass);
     }
     
 
@@ -219,13 +256,26 @@ void AvehicleCar::applyForces(float deltaTime){
     FVector accelerationMS2 = forceInMeter / mass;
     FVector acceleration = accelerationMS2 * 100.0f;
 
+    if(showScreenLog){
+        DebugHelper::showScreenMessage("acceleration ", acceleration);
+    }
+
     IntegrateMovement(acceleration, deltaTime); //nach kraft umgestellt.
+}
+
+void AvehicleCar::DrawForce(Awheel *wheel, FVector &local){
+    if(wheel){
+        FVector worldForce = moveDirectionToWorldRotationSpace(local);
+        FVector posA = wheel->GetActorLocation();
+        FVector posB = posA + worldForce.GetSafeNormal() * 100.0f;
+        DebugHelper::showLineBetween(GetWorld(), posA, posB, FColor::Red, 0.1f);
+    }
 }
 
 void AvehicleCar::IntegrateMovement(FVector &acceleration, float deltaTime){
     //to world
     FVector accelerationWorld = moveDirectionToWorldRotationSpace(acceleration);
-    
+
     //add gravity
     FVector gravity(0, 0, -981);
     accelerationWorld += gravity;
@@ -259,6 +309,9 @@ void AvehicleCar::IntegrateMovement(FVector &acceleration, float deltaTime){
 void AvehicleCar::applyDeltaRotation(float deltaTime){
     //float rearFrontDistance = 500.0f; //5m ?
 
+    //debug
+    //return;
+
     if (frontRight != nullptr){
         float theta = frontRight->thetaYawRad();
 
@@ -275,21 +328,31 @@ void AvehicleCar::applyDeltaRotation(float deltaTime){
             if(isNotZero(rotationRadius)){
                 float angularVelocity = velocity() / rotationRadius;
 
+                angularVelocity *= 0.01f; //damp debug
+
                 //Rotation anwenden
                 float deltaYaw = angularVelocity * deltaTime;
+                //DebugHelper::logMessage("AvehicleCar::DeltaYaw ", deltaYaw);
                 MMatrix deltaRotationMatrix;
                 deltaRotationMatrix.yawRadAdd(deltaYaw);
 
                 if(showScreenLog){
                     DebugHelper::showScreenMessage("wheel yaw ", theta, FColor::Yellow);
-                    DebugHelper::showScreenMessage("base ", rearFrontDistance, FColor::Yellow);
+                    DebugHelper::showScreenMessage("base lenght ", rearFrontDistance, FColor::Yellow);
                     DebugHelper::showScreenMessage("delta yaw ", deltaYaw, FColor::Yellow);
+                }
+
+                if(std::abs(deltaYaw) > 0.0f){
+                    DebugHelper::logMessage(
+                        FString::Printf(
+                            TEXT("AvehicleCar::DeltaYaw %.2f, wheel %.2f"), deltaYaw, theta
+                        )
+                    );
                 }
                 
 
                 MMatrix result = rotation * deltaRotationMatrix; //<-- lese richtung
-                FRotator rotator = result.extractRotator();
-                SetActorRotation(rotator);
+                UpdateVehicleRotation(result);
             }
         }
     }

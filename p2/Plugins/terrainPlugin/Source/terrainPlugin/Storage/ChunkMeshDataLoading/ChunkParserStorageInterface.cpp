@@ -116,7 +116,7 @@ void ChunkParserStorageInterface::WriteChunkInfoData(
     
     //num layers of mesh data
     FMemory::Memcpy(Ptr, &numLayers, sizeof(int32));
-    Ptr += sizeof(int); ////not needed, ptr is not used outside
+    Ptr += sizeof(int32); ////not needed, ptr is not used outside
 
 
     bool navmeshNodesAdded = chunkData.NavMeshUpdated();
@@ -247,9 +247,11 @@ bool ChunkParserStorageInterface::Load(
     LoadChunkInfoData(Ptr, chunkData, numLayersFound);
 
     //load mesh data
-    ChunkParser chunkDataTmp;
-    TArray<FMeshDataIdentifier> meshDataArray = MeshDataOrderedForSavingAndLoading(chunkDataTmp);
-    
+    //ChunkParser chunkDataTmp;
+    //TArray<FMeshDataIdentifier> meshDataArray = MeshDataOrderedForSavingAndLoading(chunkDataTmp);
+
+    TArray<FMeshDataIdentifier> meshDataArray = MeshDataOrderedForSavingAndLoading(chunkData);
+
     for (int i = 0; i < meshDataArray.Num(); i++){
         bool bEndReached = false;
         if(i < numLayersFound){
@@ -274,9 +276,10 @@ bool ChunkParserStorageInterface::Load(
                 meshDataCurrent.updateBoundsIfNeeded(); //very important here to update bounds from loaded data
                 identifier.UpdateMaterialFromName(name);
 
+                //(is same if from passed chunk data.)
                 //direct copy to chunk data
-                MeshData &refOverride = chunkData.findMeshDataReference(identifier);
-                refOverride = meshDataCurrent;
+                //MeshData &refOverride = chunkData.findMeshDataReference(identifier);
+                //refOverride = meshDataCurrent;
             }
             if(bEndReached){
                 break;
@@ -285,6 +288,9 @@ bool ChunkParserStorageInterface::Load(
             break;
         }
     }
+
+    FString message2 = FString::Printf(TEXT("Storage Interface chunk parser SUCCESS COPY MESHDATA(%s)"), *path);
+    DebugHelper::logMessage(message2);
 
 
     /*

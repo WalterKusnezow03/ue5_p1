@@ -12,9 +12,12 @@
 // ---
 
 
-class COREMATH_API FGeometryCollection {
+class COREMATH_API FCustomGeometryCollection {
 
 public:
+
+    FCustomGeometryCollection();
+    ~FCustomGeometryCollection();
 
     void Clear();
 
