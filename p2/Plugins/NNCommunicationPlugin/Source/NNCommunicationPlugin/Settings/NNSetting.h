@@ -8,7 +8,7 @@ class NNCOMMUNICATIONPLUGIN_API NNPluginSettings{
 public:
     static bool UsePythonNN(){
         //debug
-        bool debug = true;
+        bool debug = false;
         if(debug){
             return false;
         }

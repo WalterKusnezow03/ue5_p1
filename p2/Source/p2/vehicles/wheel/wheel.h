@@ -12,6 +12,12 @@ GENERATED_BODY()
 public:
     bool debugPrint = false;
 
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Wheel|Handling")
+    float corneringStiffness = 1000.0f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Wheel|Handling")
+    float lateralGripCoefficient = 0.2f;
+
     static Awheel *Construct(UWorld *world, float radiusIn);
     static Awheel *Construct(
         UWorld *world,
@@ -27,7 +33,7 @@ public:
     virtual void BeginPlay() override;
     virtual void Tick(float deltatime) override;
 
-    FVector TickAngularAccelerationAndGetVelocity(float radPerSecond, float deltaTime);
+    FVector TickAngularAccelerationAndGetVelocity(float radPerSecond, float deltaTime, float gasPedalScalar);
 
     void processVelocityFromVehicleSpace(FVector &deltaDirection);
 
@@ -42,6 +48,14 @@ public:
     FVector AllForces(FVector &normal, float slipAngle, float massPerWheel, FVector carLocalVelocity);
 
 protected:
+    void SetRadius(float inRadius);
+    float LimitCorneringForce(FVector &normal, float mass, const FVector &corneringForce);
+
+    void ApplyRollingResistance(
+        float gasPedalScalar,
+        float deltaTime
+    );
+
     FVector tractionForce();
     FVector tractionForceInTireSpace();
     FVector corneringForceInTireSpace(float slipAngle, FVector &normal, float mass, float forwardVelocity);

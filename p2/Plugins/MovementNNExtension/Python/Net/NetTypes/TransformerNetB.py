@@ -56,6 +56,10 @@ class TransformerNetB(nn.Module):
             nn.Linear(d_model, ffn_hidden_dim),
             nn.Sigmoid(),
             nn.Linear(ffn_hidden_dim, ffn_hidden_dim),
+            ###
+            nn.Sigmoid(),
+            nn.Linear(ffn_hidden_dim, ffn_hidden_dim),
+            ###
             nn.Sigmoid(),
             nn.Linear(ffn_hidden_dim, d_model),
         )

@@ -22,13 +22,18 @@ Awheel *Awheel::Construct(UWorld *world, float radiusIn){
                 FRotator::ZeroRotator,
                 SpawnParams
             );
-            
+
+            spawned->SetRadius(radiusIn);
 
             return spawned;
         }
     }
 
     return nullptr;
+}
+
+void Awheel::SetRadius(float inRadius){
+    radius = std::max(1.0f, std::abs(inRadius));
 }
 
 Awheel::Awheel() : AActor(){
@@ -136,21 +141,53 @@ float Awheel::thetaYawRad(){
 /// @param radPerSecond 
 /// @param deltaTime 
 /// @return 
-FVector Awheel::TickAngularAccelerationAndGetVelocity(float radPerSecond, float deltaTime){
+FVector Awheel::TickAngularAccelerationAndGetVelocity(
+    float angularAccelerationRadPerSecondSquared, 
+    float deltaTime,
+    float gasPedalScalar 
+){
+    //angularAcceleration = rad / s^2
+    
     //angularVelocity = w0 + a * t
-    angularVelocity += radPerSecond * deltaTime;
-    angularAcceleration = radPerSecond;
+    angularAcceleration = angularAccelerationRadPerSecondSquared;
+    angularVelocity += angularAcceleration * deltaTime;
+
+    /** 
+     * wenn das gas nicht angedrückt wird sollte die 
+     * dreh geschwindigkeit des rades umgekehrt wirken / bremsen
+     */
+    ApplyRollingResistance(gasPedalScalar, deltaTime);
 
     //s zurück gelegt 
-    //s = angularVelocity * Radius 
-    FVector deltaDirection(
-        angularVelocity * radius * deltaTime, //x is forward!
-        0,
-        0
-    );
+    //s = angularVelocity * Radius * time
+    float traveledDistance = angularVelocity * radius * deltaTime;
+
+    FVector deltaDirection(traveledDistance, 0, 0);
     deltaDirection = moveToWorldRotationSpace(deltaDirection); //bei fwd ist das notwendig
     return deltaDirection;
+
+
 }
+
+void Awheel::ApplyRollingResistance(
+    float gasPedalScalar,
+    float deltaTime
+){
+    if (gasPedalScalar <= 0.0f) {
+        const float rollingResistance = 2.0f; // rad/s^2
+        if (angularVelocity > rollingResistance * deltaTime) {
+            angularVelocity -= rollingResistance * deltaTime;
+        } else if (angularVelocity < -rollingResistance * deltaTime) {
+            angularVelocity += rollingResistance * deltaTime;
+        } else {
+            angularVelocity = 0.0f;
+        }
+    }
+}
+
+
+
+
 
 
 /// apply rotation after vehicle has moved (for front wheels)
@@ -174,8 +211,8 @@ void Awheel::processVelocityFromVehicleSpace(FVector &deltaDirection){
     s / radius = angularVelocity <--kopieren--
     
     */ 
-    float newAngularVelocity = deltaDirectionLocal.Size() / radius; //.size falls die ebene schief ist ?
-    //oder doch nur x und z ? 
+    //use X for forward and backward drive.
+    float newAngularVelocity = deltaDirectionLocal.X / radius;
     angularVelocity = newAngularVelocity;
 }
 
@@ -229,7 +266,7 @@ FVector Awheel::AllForces(
 
     FVector sum =
         traction +
-        //cornering +
+        cornering +
         //#//normal_force +
         friction;
 
@@ -283,28 +320,37 @@ FVector Awheel::corneringForceInTireSpace(float slipAngle, FVector &normal, floa
 
     //cornering stiffness [in N/rad] (z. B. 5000–150000) was ist das ?
     //float stiffness = 5000.0f;
-    float stiffness = 5000.0f;
+    float stiffness = corneringStiffness;
 
     FVector corneringForce = -1.0f * stiffness * slipAngle * lateralForceDirection;
     
-    // Cornering only happens when moving forward
-    // Ramps up to full strength at 500 cm/s (~18 km/h)
-    float speedFactor = forwardVelocity > 0 ? std::min(1.0f, forwardVelocity / 500.0f) : 0.0f;
+    // Ramp cornering in instead of applying full lateral force immediately.
+    float speedFactor = FMath::Abs(forwardVelocity) / 500.0f;
+    speedFactor = FMath::Clamp(speedFactor, 0.0f, 1.0f);
     corneringForce *= speedFactor;
-    
+
+    corneringForce *= LimitCorneringForce(normal, mass, corneringForce);
+
     return corneringForce;
 
 }
 
+float Awheel::LimitCorneringForce(FVector &normal, float mass, const FVector &corneringForce){
+    float normalForceMagnitudeValue = normalForceMagnitude(normal, mass);
+    float maximumCorneringForce = lateralGripCoefficient * normalForceMagnitudeValue;
+    float corneringMagnitude = corneringForce.Size();
+    if(corneringMagnitude > maximumCorneringForce){
+        return maximumCorneringForce / corneringMagnitude;
+    }
+    return 1.0f;
+}
 
 FVector Awheel::frictionForceRoadDry(
     FVector &normal, 
     FVector &velocity,
     float mass
 ){
-    float haftreibungszahlStrasseTrocken = 0.6f; //Gummi auf Beton
-    //trocken 0,6 – 0,9
-    //nass 0,4 – 0,6
+    float haftreibungszahlStrasseTrocken = 0.02f;
     return frictionForce(
         normal, 
         haftreibungszahlStrasseTrocken, 
@@ -337,7 +383,7 @@ FVector Awheel::normalForce(FVector &normal, float mass){
 
 float Awheel::normalForceMagnitude(FVector &normal, float mass){
     FVector gravity(0, 0, -981);
-    FVector fgravity = gravity * mass; //fg = m * g
+    FVector fgravity = gravity * mass / 100.0f; // cm/s^2 -> m/s^2
     float dotproduct = FVector::DotProduct(normal, fgravity * -1.0f); //normal force magnitude
     return dotproduct;
 }

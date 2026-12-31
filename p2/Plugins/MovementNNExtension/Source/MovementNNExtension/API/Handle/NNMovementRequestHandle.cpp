@@ -29,6 +29,9 @@ void NNMovementRequestHandle::OnBeginPlaySetupBatchTask(){
     if(loadSamples){
         //TODO!
         batchData.Load();
+
+        //debug, remove bad data
+        //batchData.RemoveRange(0.4f, 0.9f);
     }
 }
 

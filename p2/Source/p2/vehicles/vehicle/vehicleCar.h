@@ -21,6 +21,12 @@ public:
 
     bool showScreenLog = false;
 
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Vehicle")
+    float accelerationOfMotor = 500000.0f; // 5000.0f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Vehicle")
+    float brakingDeceleration = 500.0f;
+
 protected:
     
     void processDriverInput(float deltatime);

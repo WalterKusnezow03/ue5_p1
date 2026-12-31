@@ -176,7 +176,6 @@ float AvehicleCar::brakeScalar(){
 }
 
 float AvehicleCar::radPerSecondAcceleration(){
-    float accelerationOfMotor = 500.0f * 100.0f;
     return gasPedalScalar * brakeScalar() * accelerationOfMotor;
 }
 
@@ -184,11 +183,21 @@ void AvehicleCar::TickWheels(float deltaTime){
     FVector deltaDirection(0, 0, 0);
 
     float radPerSecond = radPerSecondAcceleration();
+    DebugHelper::logMessage(FString::Printf(
+        TEXT("AvehicleCar::TickWheels pedal=%.4f motorAcceleration=%.4f angularAcceleration=%.4f deltaTime=%.4f"),
+        gasPedalScalar,
+        accelerationOfMotor,
+        radPerSecond,
+        deltaTime
+    ));
+    /**
+     * muss angepasst werden auf die rad modis.
+     */
     if(rearRight != nullptr){
-        deltaDirection += rearRight->TickAngularAccelerationAndGetVelocity(radPerSecond, deltaTime);
+        deltaDirection += rearRight->TickAngularAccelerationAndGetVelocity(radPerSecond, deltaTime, gasPedalScalar);
     } 
     if(rearLeft != nullptr){
-        deltaDirection += rearLeft->TickAngularAccelerationAndGetVelocity(radPerSecond, deltaTime);
+        deltaDirection += rearLeft->TickAngularAccelerationAndGetVelocity(radPerSecond, deltaTime, gasPedalScalar);
     }
     
 
@@ -243,25 +252,50 @@ void AvehicleCar::applyForces(float deltaTime){
         }
     }
 
+    //TODO: in methode kommentieren 
+    if(gasPedalScalar <= 0.0f){
+        float forwardVelocity = velocityLocal.X;
+        if(FMath::Abs(forwardVelocity) > 0.1f){
+            float brakingForce =
+                (brakingDeceleration / 100.0f) * mass;
+            float brakeDirection = forwardVelocity > 0.0f ? -1.0f : 1.0f;
+            totalForce.X += brakeDirection * brakingForce;
+        }
+    }
+
     if(showScreenLog){
         DebugHelper::showScreenMessage("Slip: ", (float)slipAngle);
         DebugHelper::showScreenMessage("force ", totalForce);
         DebugHelper::showScreenMessage("mass ", mass);
     }
+    /*DebugHelper::logMessage(FString::Printf(
+        TEXT("AvehicleCar::applyForces force=(%s), velocityLocal=(%s), slip=%.4f"),
+        *totalForce.ToString(),
+        *velocityLocal.ToString(),
+        slipAngle
+    ));*/
     
 
     
+    
+    /*FVector accelerationMS2 = totalForce / mass;
+    FVector acceleration = accelerationMS2 * 100.0f;*/
+    FVector acceleration;
+    ForceToAcceleration(totalForce, true, acceleration, mass);
 
-    FVector forceInMeter = totalForce / 100.0f;
-    FVector accelerationMS2 = forceInMeter / mass;
-    FVector acceleration = accelerationMS2 * 100.0f;
-
-    if(showScreenLog){
+    
+    if(showScreenLog)
+    {
         DebugHelper::showScreenMessage("acceleration ", acceleration);
     }
 
     IntegrateMovement(acceleration, deltaTime); //nach kraft umgestellt.
 }
+
+
+
+
+
 
 void AvehicleCar::DrawForce(Awheel *wheel, FVector &local){
     if(wheel){
@@ -276,26 +310,51 @@ void AvehicleCar::IntegrateMovement(FVector &acceleration, float deltaTime){
     //to world
     FVector accelerationWorld = moveDirectionToWorldRotationSpace(acceleration);
 
-    //add gravity
+    //add gravity once in world space
     FVector gravity(0, 0, -981);
     accelerationWorld += gravity;
-    acceleration += gravity;
 
-    
     //v(t) = v0 + at
+    FVector previousVelocityWorld = velocityWorld;
+    FVector previousVelocityLocal = velocityLocal;
     velocityLocal += acceleration * deltaTime;
     velocityWorld += accelerationWorld * deltaTime;
 
+    // Stop at zero instead of allowing friction to reverse the vehicle.
+    if(previousVelocityLocal.X * velocityLocal.X < 0.0f){
+        velocityLocal.X = 0.0f;
+    }
+    if(previousVelocityLocal.Y * velocityLocal.Y < 0.0f){
+        velocityLocal.Y = 0.0f;
+    }
+
+    float verticalVelocityZ = velocityWorld.Z;
+    velocityWorld = moveDirectionToWorldRotationSpace(velocityLocal);
+    velocityWorld.Z = verticalVelocityZ;
+
     //x(t) = x0 + v0t + 1/2*a*t^2
     FVector x0 = translation.getTranslation();
-    FVector velocity = velocityWorld;
     FVector accelerationPart = 0.5f * accelerationWorld * deltaTime * deltaTime;
+    FVector xt = x0 + previousVelocityWorld * deltaTime + accelerationPart;
+    FVector positionDelta = xt - x0;
 
-    FVector xt = x0 + velocity + accelerationPart;
+    /*DebugHelper::logMessage(FString::Printf(
+        TEXT("AvehicleCar::IntegrateMovement accelerationLocal=(%s), accelerationWorld=(%s), velocityLocal=(%s), velocityWorld=(%s), positionDelta=(%s), deltaTime=%.4f"),
+        *acceleration.ToString(),
+        *accelerationWorld.ToString(),
+        *velocityLocal.ToString(),
+        *velocityWorld.ToString(),
+        *positionDelta.ToString(),
+        deltaTime
+    ));*/
     
     //verify ground truth muss auch von rädern aus gehen später.
     double groundTruth = 40.0;
-    xt.Z = std::max(groundTruth, xt.Z);
+    if(xt.Z < groundTruth){
+        xt.Z = groundTruth;
+        velocityWorld.Z = 0.0f;
+        velocityLocal.Z = 0.0f;
+    }
 
 
 
@@ -328,7 +387,7 @@ void AvehicleCar::applyDeltaRotation(float deltaTime){
             if(isNotZero(rotationRadius)){
                 float angularVelocity = velocity() / rotationRadius;
 
-                angularVelocity *= 0.01f; //damp debug
+                //angularVelocity *= 0.01f; //damp debug
 
                 //Rotation anwenden
                 float deltaYaw = angularVelocity * deltaTime;

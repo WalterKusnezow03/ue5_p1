@@ -1,4 +1,5 @@
 #include "NNHeatMapActor.h"
+#include "PathfinderNNExtension/API/PublicInterface/NNPathFinderExtensionApi.h"
 
 
 ANNHeatMapActor::ANNHeatMapActor() : ARenderTargetActorBase()
@@ -40,7 +41,6 @@ void ANNHeatMapActor::MakeInstanceAttachTo(USceneComponent* TargetComponent, FVe
         }
     }
 }
-
 
 
 void ANNHeatMapActor::BeginPlay(){

@@ -45,8 +45,8 @@ class NetB(NetBase.NetBase):
         #### MUST BE OVERRIDEN IN SUBCLASSES !!! #####
 
         ##debug
-        self.epochs = 50
-        self.batch_size = 512 #128 #32 #256
+        self.epochs = 500
+        self.batch_size = 256 #512 #128 #32 #256
 
     def OnStartTraining(self):
         print(self.logname, "Start Training")
@@ -67,14 +67,25 @@ class NetB(NetBase.NetBase):
             print(self.logname, "Could not set autoregressive loops:", error)
             self.net.setLooped(False, 0)
 
+    def GetNetConfig(self):
+        #numAttentionHeads = 4
+        #fnnHiddenDim = 16
+        #embeddingDim = 16 #128 #64  # Reduced from 128 - 4 input channels don't need 128 dims
+        
+        
+        numAttentionHeads = 8
+        fnnHiddenDim = 16
+        embeddingDim = 16 #128 #64  # Reduced from 128 - 4 input channels don't need 128 dims
+        
+        return numAttentionHeads,fnnHiddenDim,embeddingDim
+
+
     ##override - called on construct aswell
     def ReInitNet(self):
         Tensor = self.GetInputTensor(0)
 
-        numAttentionHeads = 4
-        fnnHiddenDim = 16
-
-        embeddingDim = 16 #128 #64  # Reduced from 128 - 4 input channels don't need 128 dims
+        numAttentionHeads, fnnHiddenDim, embeddingDim = self.GetNetConfig()
+        
         
         print(self.logname,": Re Init TransformerNetBLooped")
         self.net = TransformerNetBLooped.TransformerNetBLooped(

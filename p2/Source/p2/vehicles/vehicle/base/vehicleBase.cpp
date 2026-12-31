@@ -143,7 +143,19 @@ float AvehicleBase::SlipAngle(){
     return slipAngle;
 }
 
-
+void AvehicleBase::ForceToAcceleration(
+    const FVector &force, 
+    bool isInMeters,
+    FVector &acceleration,
+    float mass
+){
+    FVector accelerationMS2 = force / mass;
+    if(isInMeters){
+        acceleration = accelerationMS2 * 100.0f;
+    }else{
+        acceleration = accelerationMS2;
+    }
+}
 
 
 /**
@@ -177,3 +189,7 @@ void AvehicleBase::TickUnseatTimer(float deltaTime){
 bool AvehicleBase::canUnseat(){
     return unseatTimer.timesUp();
 }
+
+
+
+

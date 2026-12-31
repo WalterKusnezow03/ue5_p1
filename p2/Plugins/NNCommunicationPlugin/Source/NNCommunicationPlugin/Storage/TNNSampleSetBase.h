@@ -154,7 +154,29 @@ public:
         OnSaveFinalize();
     }
 
+    ///@brief removes a range of the data set
+    void RemoveRange(float scalarLower, float scalarHigher){
+        if(cache.Num() > 0){
+            float lower = std::min(scalarLower, scalarHigher);
+            float higher = std::max(scalarLower, scalarHigher);
+            int lowerIndex = ScalarToIndex(lower);
+            int higherIndex = ScalarToIndex(higher);
+
+            //RemoveAt(start, count)
+            cache.RemoveAt(lowerIndex, higherIndex - lowerIndex + 1);
+            changedData = true;
+        }
+    }
+
 protected:
+
+    int ScalarToIndex(float scalar){
+        int asIndex = cache.Num() * scalar;
+        asIndex = std::min(cache.Num() - 1, asIndex);
+        asIndex = std::max(0, asIndex);
+        return asIndex;
+    }
+
     virtual void OnLoad(){
         ResizeAll(); //resize all samples for correct nn usuage
     }
