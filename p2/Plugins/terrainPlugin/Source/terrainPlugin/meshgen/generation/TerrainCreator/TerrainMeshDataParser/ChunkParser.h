@@ -145,20 +145,24 @@ private:
 
     void filterTouplesForVerticalVectors(
         TArray<FVectorTouple> &touples,
-        std::vector<FVector> &potentialLocations
+        TArray<FVectorTouple *> &validTouples
     );
+    void PickRandomLocations(TArray<FVectorTouple *> &validTouples, int limit);
 
     void createFoliageAndPushNodesAroundFoliageToNavMesh(
         TArray<FVectorTouple> &touples,
         float treeDensitySkalar
     );
 
+    void createTreesAndSaveToMesh(TArray<FVectorTouple *> &touples);
+    void createTreeAndSaveToMesh(FVectorTouple &touple);
     void createTreeAndSaveToMesh(FVector &location);
 
     void addRandomNodesToNavmesh(TArray<FVectorTouple> &touples);
 
-    
-
-
+    void AddLocationsWithHullToPathFinderGeometry(
+        TArray<FVectorTouple *> &touples,
+        const TArray<FVector> &offsets
+    );
 
 };

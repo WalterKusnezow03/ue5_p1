@@ -28,12 +28,19 @@ public:
         FVector relativeLocation
     );
 
+    static AHudUiActor *MakeInstanceAsCameraAttached(
+        UWorld *world, 
+        USceneComponent *attachTo,
+        FVector relativeLocation,
+        float defaultDepth
+    );
+
     static AHudUiActor *GetInstance(){
         return instance;
     }
 
     void AttachToScene(USceneComponent *camera);
-
+    void AttachToSceneCameraFitted(USceneComponent *attachTo, float defaultDepth);
 
     // update
     void Update(FPlayerStatus &playerStatusStruct);
@@ -66,7 +73,10 @@ protected:
     void SetPlayerReference(AActor *actor);
     void InitMiniMapIfNeeded();
 
+    void GetMeshDataWorldSize(float &xMax, float &yMax);
+    void GetMeshDataResolutionSize(float &xMax, float &yMax);
+
+    float GetMeshDataScaling();
+
 private:
-
-
 };

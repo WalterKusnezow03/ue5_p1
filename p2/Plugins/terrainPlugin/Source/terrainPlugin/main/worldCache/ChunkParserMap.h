@@ -59,7 +59,8 @@ private:
 
     ChunkParser fallback;
     ChunkParser &findById(int id);
-    
+
+    bool LoadChunk(ChunkParser *chunk);
 
     bool makeIndex(int id, int &i, int &j);
     int makeIdFromIndex(int i, int j);

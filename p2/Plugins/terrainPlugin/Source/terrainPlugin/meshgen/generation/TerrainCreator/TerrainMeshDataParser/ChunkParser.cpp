@@ -182,7 +182,7 @@ void ChunkParser::appendLodTerrain(
 
 void ChunkParser::filterTouplesForVerticalVectors(
     TArray<FVectorTouple> &touples,
-    std::vector<FVector> &potentialLocations
+    TArray<FVectorTouple*> &validTouples
 ){
     // iterate over touples
     // determine normal angle and apply foliage, rocks, trees accordingly
@@ -191,15 +191,32 @@ void ChunkParser::filterTouplesForVerticalVectors(
     }
 
     //if normal faces towards up: flat area, create something
-    for(FVectorTouple &t : touples){
+    for (int i = 0; i < touples.Num(); i++){
+        FVectorTouple &t = touples[i];
         FVector &location = t.first();
         FVector &normal = t.second();
-        bool facingUpwards = FVectorUtil::directionIsVertical(normal);
-        if(facingUpwards){
-            potentialLocations.push_back(location); 
+        //if is facing upwards
+        if(FVectorUtil::directionIsVertical(normal)){
+            //potentialLocations.push_back(location);
+            validTouples.Add(&t);
         }
     }
 }
+
+void ChunkParser::PickRandomLocations(TArray<FVectorTouple*> &validTouples, int limit){
+    int remove = validTouples.Num() - limit;
+
+    for (int i = 0; i < remove; i++){
+
+        int index = FVectorUtil::randomNumber(0, validTouples.Num() - 1);
+        if(index >= 0 && index < validTouples.Num()){
+            FVectorTouple *last = validTouples.Last();
+            validTouples[index] = last;
+            validTouples.Pop();
+        }
+    }
+}
+
 
 
 
@@ -223,12 +240,25 @@ void ChunkParser::createFoliageAndPushNodesAroundFoliageToNavMesh(
     }
 
     //saves the vertical locations to later choose random once and remove from list
-    std::vector<FVector> potentialLocations;
-    filterTouplesForVerticalVectors(
-        touples,
-        potentialLocations
-    );
+    TArray<FVectorTouple *> validTouples;
+    filterTouplesForVerticalVectors(touples, validTouples);
+    int limit = treeDensitySkalar * touples.Num();
+    PickRandomLocations(validTouples, limit);
+    createTreesAndSaveToMesh(validTouples);
 
+    //add all points around foliage to navmesh to allow the bots to move over the terrain better
+    //um um 90 grad zu drehen, x und y tauschen, einen negieren
+    //(a,b) (-b,a) (-a,-b) (b, -a)
+    TArray<FVector> offsets = {
+        FVector(50, 50, 70),
+        FVector(-50, 50, 70),
+        FVector(50, -50, 70),
+        FVector(-50, -50, 70),
+    };
+
+    AddLocationsWithHullToPathFinderGeometry(validTouples, offsets);
+
+    /*
     //create trees at random valid locations
     std::vector<FVector> pickedLocationsForNavmesh;
 
@@ -278,11 +308,40 @@ void ChunkParser::createFoliageAndPushNodesAroundFoliageToNavMesh(
         //navmeshConvexHulls.Add(convexHull);
         pathFinderGeomtry.AddConvexHull(convexHull);
     }
+    */
 
-    DebugHelper::logMessage("debugPathfinder added nodes to mesh", pickedLocationsForNavmesh.size() * 4);    
+    DebugHelper::logMessage("debugPathfinder added nodes to mesh", validTouples.Num() * 4);    
 
 
 }
+
+void ChunkParser::AddLocationsWithHullToPathFinderGeometry(
+    TArray<FVectorTouple*> &touples,
+    const TArray<FVector> &offsets
+){
+    if(offsets.Num() <= 0){
+        return;
+    }
+    FVector ownLocationOffset = GetActorLocation();
+    TArray<FVector> convexHull; //is reused and doesnt change size.
+    convexHull.SetNum(offsets.Num());
+
+    for (int i = 0; i < touples.Num(); i++){
+        if(FVectorTouple *current = touples[i]){
+            FVector &currentLocation = current->first();
+
+            
+            for (int j = 0; j < offsets.Num(); j++){
+                convexHull[j] = offsets[j] + currentLocation + ownLocationOffset;
+            }
+
+            //navmeshConvexHulls.Add(convexHull);
+            pathFinderGeomtry.AddConvexHull(convexHull);
+        }
+    }
+}
+
+
 
 FCustomGeometryCollection &ChunkParser::GetGeometryCollection(){
     return pathFinderGeomtry;
@@ -291,6 +350,19 @@ FCustomGeometryCollection &ChunkParser::GetGeometryCollection(){
 //new!
 
 #include "terrainPlugin/meshgen/foliage/meshdataDerived/TreeMeshData.h"
+
+void ChunkParser::createTreesAndSaveToMesh(TArray<FVectorTouple*> &touples){
+    for (int i = 0; i < touples.Num(); i++){
+        if(FVectorTouple *current = touples[i]){
+            createTreeAndSaveToMesh(*current);
+        }
+    }
+}
+
+void ChunkParser::createTreeAndSaveToMesh(FVectorTouple &touple){
+    FVector &location = touple.first();
+    createTreeAndSaveToMesh(location);
+}
 
 void ChunkParser::createTreeAndSaveToMesh(FVector &location){
     

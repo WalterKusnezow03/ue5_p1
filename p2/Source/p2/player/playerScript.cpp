@@ -82,8 +82,10 @@ void AplayerScript::PickupDefaultWeaponOnBeginPlay(){
 
 
 void AplayerScript::CreateUiHudActorOnBeginPlay(){
-    FVector relativeLocation(100, 0, 0);
-    AHudUiActor::MakeInstance(GetWorld(), CameraComponent, relativeLocation);
+    float defaultDepth = 100.0f;
+    FVector relativeLocation(defaultDepth, 0.0f, 0.0f);
+    //AHudUiActor::MakeInstance(GetWorld(), CameraComponent, relativeLocation);
+    AHudUiActor::MakeInstanceAsCameraAttached(GetWorld(), CameraComponent, relativeLocation, defaultDepth);
 }
 
 // Called to bind functionality to input

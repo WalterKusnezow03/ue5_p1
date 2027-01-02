@@ -3,6 +3,7 @@
 #include "AssetPlugin/gamestart/assetManager.h"
 #include "DebugPlugin/DebugHelper.h"
 #include "CoreMath/Matrix/MMatrix.h"
+#include "GameCore/util/Camera/CameraUtil.h"
 
 AHudUiActor *AHudUiActor::instance = nullptr;
 
@@ -13,14 +14,25 @@ void AHudUiActor::BeginPlay(){
     debugUiActorName = TEXT("AHudUiActor");
 }
 
+//tries to attach to camera if possible and fitted size
+AHudUiActor *AHudUiActor::MakeInstanceAsCameraAttached(
+    UWorld *world, 
+    USceneComponent *attachTo,
+    FVector relativeLocation,
+    float defaultDepth
+){
+    AHudUiActor *made = MakeInstance(world, attachTo, relativeLocation);
+    if(made){
+        made->AttachToSceneCameraFitted(attachTo, defaultDepth);
+    }
+    return made;
+}
+
 AHudUiActor *AHudUiActor::MakeInstance(
     UWorld *world, 
     USceneComponent *attachTo,
     FVector relativeLocation
 ){
-    //---> bricked!
-
-
     if(!attachTo){
         return nullptr;
     }
@@ -82,6 +94,27 @@ void AHudUiActor::AttachToScene(USceneComponent *attachTo){
     }
 }
 
+void AHudUiActor::AttachToSceneCameraFitted(USceneComponent *attachTo, float defaultDepth){
+    if(attachTo){
+        AttachToScene(attachTo);
+        if(UCameraComponent *castedCamera = Cast<UCameraComponent>(attachTo)){
+            float xMax, yMax;
+            GetMeshDataWorldSize(xMax, yMax);
+
+            float depth = CameraUtil::FindDepthFor(castedCamera, xMax, yMax, defaultDepth);
+            
+
+            DebugHelper::logMessage("AHudUiActor::AttachToSceneCameraFitted Found Depth ", depth);
+            FVector location(depth, 0.0f, 0.0f);
+            SetActorRelativeLocation(location);
+        }
+    }
+}
+
+
+
+
+
 void AHudUiActor::SetPlayerReference(AActor *actor){
     if(actor){
         player = actor;
@@ -92,11 +125,28 @@ UHudUiWidget *AHudUiActor::GetHudWidget(){
     return GetWidget<UHudUiWidget>();
 }
 
+void AHudUiActor::GetMeshDataWorldSize(float &xMax, float &yMax){
+    GetMeshDataResolutionSize(xMax, yMax);
+    float scale = GetMeshDataScaling();
+    xMax *= scale;
+    yMax *= scale;
+}
+
+void AHudUiActor::GetMeshDataResolutionSize(float &xMax, float &yMax){
+    xMax = 1920.0f;
+    yMax = 1080.0f;
+}
+
+
+float AHudUiActor::GetMeshDataScaling(){
+    return 0.1f; //scaling factor to scale down mesh data in world space.
+}
+
 //init on beginplay
 void AHudUiActor::CreateWidgetMeshData(){
     if(!bMeshDataCreated && Widget){
-        float xMax = 1920.0f;
-        float yMax = 1080.0f;
+        float xMax, yMax;
+        GetMeshDataResolutionSize(xMax, yMax);
 
         /*
         1-->2
@@ -115,7 +165,7 @@ void AHudUiActor::CreateWidgetMeshData(){
         data.centerMesh();
 
         MMatrix scale;
-        float factor = 0.1f;
+        float factor = GetMeshDataScaling();
         scale.scale(factor, factor, factor);
         data.transformAllVertecies(scale);
 

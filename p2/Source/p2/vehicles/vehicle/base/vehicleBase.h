@@ -51,6 +51,10 @@ protected:
     bool requestUnseat = false;
     void ExitVehicleIfRequested();
     bool HasDriver();
+    void UnseatDriverWithTimeReset();
+    void UnseatDriver();
 
     void ForceToAcceleration(const FVector &force, bool isInMeters, FVector &acceleration, float mass);
+
+
 };

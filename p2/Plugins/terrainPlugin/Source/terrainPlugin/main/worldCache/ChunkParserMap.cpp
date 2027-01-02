@@ -70,14 +70,28 @@ bool ChunkParserMap::loadWorldLevel(FString name, TerrainChunkMap &loadedHeaderM
     int loadedSuccesfully = 0;
     ChunkParserStorageInterface interface;
 
+    
+
     TArray<ChunkParser *> chunksToLoad = allChunksForSetup();
     for (int i = 0; i < chunksToLoad.Num(); i++){
         ChunkParser *currentChunkParser = chunksToLoad[i];
-        if(currentChunkParser){
+        if(LoadChunk(currentChunkParser)){
+            loadedSuccesfully++;
+            ULoadingScreenGameInstance::UpdateLoadingEntry(
+                "ActorManager::loadTerrain", 
+                FString::Printf(TEXT("Loaded Chunks From Storage %d"), loadedSuccesfully),
+                [this](){
+                    
+                }
+            );
+        }
+        
+        
+        /*if(currentChunkParser){
             if(interface.Load(worldLevelName, *currentChunkParser)){
                 loadedSuccesfully++;
             }
-        }
+        }*/
     }
 
 
@@ -96,8 +110,13 @@ bool ChunkParserMap::loadWorldLevel(FString name, TerrainChunkMap &loadedHeaderM
     return loadedSuccesfully == countChunksToLoad;
 }
 
-
-
+bool ChunkParserMap::LoadChunk(ChunkParser *chunk){
+    if(chunk){
+        ChunkParserStorageInterface interface;
+        return interface.Load(worldLevelName, *chunk);
+    }
+    return false;
+}
 
 ChunkParser &ChunkParserMap::findById(int id){
     int i = 0;

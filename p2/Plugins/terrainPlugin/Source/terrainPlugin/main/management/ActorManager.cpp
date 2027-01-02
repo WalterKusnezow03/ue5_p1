@@ -206,7 +206,7 @@ void ActorManager::applyChunkmeshDataCompletly(){
         );*/
         ULoadingScreenGameInstance::UpdateLoadingEntrySlateTick(
             "ActorManager::applyChunkmeshDataCompletly",
-            FString::Printf(TEXT("Load Chunk %d of %d"), i + 1, setupChunks.Num())
+            FString::Printf(TEXT("Apply Chunk MeshData %d of %d"), i + 1, setupChunks.Num())
         );
         applyChunkmeshDataCompletlyToNextFreeActor(currentParserPackage);
         

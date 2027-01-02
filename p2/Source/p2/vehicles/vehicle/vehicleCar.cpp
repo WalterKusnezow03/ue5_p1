@@ -107,14 +107,10 @@ void AvehicleCar::findWheels(){
 
 /**
  * anmerkungen:
- * drehen sich die räder beim schlittern aktuell von alleine?
- * das ist komisch.
- * Dasd koordinaten system scheint nicht angepasst zu sein.
- * Es muss set copomponent rotation sein, auf einem self parent. 
- * (oder auch nicht, ich weiss es noch nicht.)
- * 
+ *  
  * kann man partikel effekte haben bei driften?
  * wäre schön und dann besser sichtbar alles.
+ *
  */
 
 
@@ -183,13 +179,13 @@ void AvehicleCar::TickWheels(float deltaTime){
     FVector deltaDirection(0, 0, 0);
 
     float radPerSecond = radPerSecondAcceleration();
-    DebugHelper::logMessage(FString::Printf(
+    /*DebugHelper::logMessage(FString::Printf(
         TEXT("AvehicleCar::TickWheels pedal=%.4f motorAcceleration=%.4f angularAcceleration=%.4f deltaTime=%.4f"),
         gasPedalScalar,
         accelerationOfMotor,
         radPerSecond,
         deltaTime
-    ));
+    ));*/
     /**
      * muss angepasst werden auf die rad modis.
      */

@@ -61,10 +61,10 @@ void AvehicleBase::ExitVehicleIfRequested(){
         //if already requested the timer is running
         //and can be checked for "unseat"
         if(requestUnseat && canUnseat()){
-            requestUnseat = false;
-            driverInterface = nullptr; //unseats the driver since the reference is removed
-            resetUnseatTimer();
-
+            //requestUnseat = false;
+            //driverInterface = nullptr; //unseats the driver since the reference is removed
+            //resetUnseatTimer();
+            UnseatDriverWithTimeReset();
         }
     }
 }
@@ -73,6 +73,19 @@ bool AvehicleBase::HasDriver(){
     return driverInterface != nullptr;
 }
 
+void AvehicleBase::UnseatDriverWithTimeReset(){
+    requestUnseat = false;
+    resetUnseatTimer();
+    UnseatDriver();
+}
+
+void AvehicleBase::UnseatDriver(){
+    requestUnseat = false;
+    if(HasDriver()){
+        driverInterface->SetSeatedStatus(false);
+        driverInterface = nullptr;
+    }
+}
 
 
 MMatrix AvehicleBase::transform(){
